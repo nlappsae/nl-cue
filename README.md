@@ -30,10 +30,10 @@ NL Cue is a single file that runs on your own computer. Nothing to install, and 
 
 1. Download the latest version from [Releases](https://github.com/nlappsae/nl-cue/releases), or click **Code → Download ZIP** on this page.
 2. Unzip it and keep the folder somewhere permanent, such as Documents.
-3. Double-click `index.html` to open it in Chrome or Edge. For quick access, bookmark it or pin the tab.
+3. Double-click `NL_Cue.html` to open it in Chrome or Edge. For quick access, bookmark it or pin the tab.
 4. Drop audio files onto the page, or click **Add audio**. Press **Help** in the app for full instructions.
 
-Your cues and saved projects are stored in the browser on that computer. Keep opening the same `index.html` from the same place, because a copy in a different folder starts with an empty list. Use **Save file** to back up a show or move it to another computer.
+Your cues and saved projects are stored in the browser on that computer. Keep opening the same `NL_Cue.html` from the same place, because a copy in a different folder starts with an empty list. Use **Save file** to back up a show or move it to another computer.
 
 Everything runs locally. Nothing is uploaded, and there is no tracking.
 

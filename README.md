@@ -6,6 +6,12 @@ A free, open-source audio cue player for live events that runs in your browser. 
 
 **Version 0.1**
 
+<p align="center">
+  <a href="https://github.com/nlappsae/nl-cue/releases/latest/download/NL-Cue.zip"><img src="https://img.shields.io/badge/Download_NL_Cue-Windows_%26_Mac-2F6BFF?style=for-the-badge" alt="Download NL Cue"></a>
+</p>
+
+<p align="center"><b><a href="https://github.com/nlappsae/nl-cue/releases/latest/download/NL-Cue.zip">Click here to download NL Cue (.zip)</a></b><br>Unzip it, then double-click <code>NL_Cue.html</code>.</p>
+
 ## Features
 
 - **Cue list with GO:** Space plays the standby cue and moves standby to the next one.
@@ -28,7 +34,7 @@ A free, open-source audio cue player for live events that runs in your browser. 
 
 NL Cue is a single file that runs on your own computer. Nothing to install, and no internet needed during a show.
 
-1. Download the latest version from [Releases](https://github.com/nlappsae/nl-cue/releases), or click **Code → Download ZIP** on this page.
+1. **[Download NL Cue](https://github.com/nlappsae/nl-cue/releases/latest/download/NL-Cue.zip)**. The file is called `NL-Cue.zip`. Older versions are on the [Releases](https://github.com/nlappsae/nl-cue/releases) page.
 2. Unzip it and keep the folder somewhere permanent, such as Documents.
 3. Double-click `NL_Cue.html` to open it in Chrome or Edge. For quick access, bookmark it or pin the tab.
 4. Drop audio files onto the page, or click **Add audio**. Press **Help** in the app for full instructions.

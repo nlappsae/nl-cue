@@ -289,6 +289,35 @@ footer { margin-top: 18px; font-size: 12px; color: var(--muted); display: grid; 
 .lic summary { cursor: pointer; color: var(--accent-soft); font-weight: 600; margin-bottom: 8px; }
 .lic pre { white-space: pre-wrap; font-family: var(--font-num); font-size: 12px; line-height: 1.5; color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 0; }
 .verlink { background: none; border: 0; padding: 0; color: var(--accent-soft); text-decoration: underline; font-size: 12px; }
+/* Touch: hidden-but-clickable file inputs, larger targets, no iOS zoom on focus */
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; opacity: 0; }
+.cue { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.brand h1 small { font-size: 14px; font-weight: 500; color: var(--muted); letter-spacing: 0.02em; }
+@media (pointer: coarse) {
+  .btn { min-height: 44px; }
+  .btn.sm { min-height: 40px; }
+  .cue { padding: 14px; }
+  .cols, .cue { grid-template-columns: 34px 12px minmax(0, 1fr) 64px 120px 44px; }
+  .loop-btn { padding: 10px 0; }
+  .play-btn { width: 44px; height: 44px; }
+  .play-btn svg { width: 14px; height: 14px; }
+  .sw { width: 34px; height: 34px; }
+  input, select, textarea { font-size: 16px !important; }
+  .check { min-height: 36px; }
+  .check input { width: 22px; height: 22px; }
+  .scrub { height: 64px; }
+  .iwave { height: 100px; }
+}
+@media (pointer: coarse) and (max-width: 560px) {
+  .cols, .cue { grid-template-columns: 26px 10px minmax(0, 1fr) 56px 44px; }
+}
+@media (hover: none) and (pointer: coarse) { .keys { display: none; } }
+.install {
+  position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 45;
+  background: var(--panel-2); border: 1px solid var(--accent); border-radius: 12px; padding: 12px 14px;
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); max-width: 760px; margin-inline: auto;
+}
+.install p { margin: 0; flex: 1 1 260px; line-height: 1.45; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 </style>
 </head>
@@ -384,8 +413,8 @@ footer { margin-top: 18px; font-size: 12px; color: var(--muted); display: grid; 
       <div class="list-head">
         <h2>Cue list</h2>
         <button id="selAll" class="btn sm" title="Select every cue (Ctrl/Cmd+A)">Select all</button>
-        <label class="btn primary" for="fileIn" id="addLbl">Add audio</label>
-        <input id="fileIn" type="file" multiple accept="audio/*,video/*,.aif,.aiff,.flac,.opus,.m4a,.caf" hidden>
+        <button type="button" class="btn primary" id="addBtn">Add audio</button>
+        <input id="fileIn" class="vh" type="file" multiple tabindex="-1" aria-hidden="true" accept="audio/*,video/mp4,video/webm,.mp3,.wav,.m4a,.aac,.ogg,.oga,.opus,.flac,.aif,.aiff,.caf,.webm,.mp4">
       </div>
       <div class="cols"><span>#</span><span></span><span>Name</span><span>Loop</span><span class="c-time" style="text-align:right">Time</span><span></span></div>
       <ul class="cues" id="cues"></ul>
@@ -433,8 +462,8 @@ footer { margin-top: 18px; font-size: 12px; color: var(--muted); display: grid; 
     <div class="dlg-head"><h2 id="dlgTitle">Projects in this browser</h2><button id="dlgClose" class="btn sm">Close</button></div>
     <ul class="plist" id="plist"></ul>
     <div class="dlg-foot">
-      <label class="btn sm" for="projFileIn" id="projFileLbl">Open project file…</label>
-      <input id="projFileIn" type="file" accept=".zip,application/zip" hidden>
+      <button type="button" class="btn sm" id="projFileLbl">Open project file…</button>
+      <input id="projFileIn" class="vh" type="file" tabindex="-1" aria-hidden="true" accept=".zip,application/zip,application/x-zip-compressed">
       <span style="font-size:12px;color:var(--muted)">Project files are .zip files made with Save file.</span>
     </div>
   </div>
@@ -445,7 +474,7 @@ footer { margin-top: 18px; font-size: 12px; color: var(--muted); display: grid; 
     <div class="dlg-head"><h2 id="helpTitle">How to use NL Cue</h2><button id="helpClose" class="btn sm">Close</button></div>
     <nav class="helpnav" aria-label="Help sections">
       <a href="#h-start">Getting started</a><a href="#h-play">Playing cues</a><a href="#h-time">Timing</a><a href="#h-settings">Cue settings</a>
-      <a href="#h-select">Selecting and removing</a><a href="#h-projects">Projects</a><a href="#h-show">Show mode</a><a href="#h-out">Output and meter</a><a href="#h-tips">Before the show</a>
+      <a href="#h-select">Selecting and removing</a><a href="#h-projects">Projects</a><a href="#h-show">Show mode</a><a href="#h-out">Output and meter</a><a href="#h-tablet">On a tablet</a><a href="#h-tips">Before the show</a>
     </nav>
     <div class="helpbody" id="helpBody">
       <h3 id="h-start">Getting started</h3>
@@ -459,7 +488,7 @@ footer { margin-top: 18px; font-size: 12px; color: var(--muted); display: grid; 
       <h3 id="h-play">Playing cues</h3>
       <ul>
         <li><b>GO</b> (or <kbd>Space</kbd>) plays the <b>standby</b> cue, which has the yellow bar on the left of its row, then moves standby to the next cue. Move standby with <kbd>↑</kbd> <kbd>↓</kbd> or by clicking a cue.</li>
-        <li>To fire a cue without moving standby, press the green ▶ on its row, double-click the row, or press its <b>hotkey</b>.</li>
+        <li>To fire a cue without moving standby, press the green ▶ on its row, double-click the row (with a mouse), or press its <b>hotkey</b>.</li>
         <li>Starting a cue stops whatever is playing, using each cue's fade out. Cues set to <b>Play over other cues</b> are the exception: they leave the others running.</li>
         <li><b>Stop all</b> (or <kbd>Esc</kbd>) fades everything out. Press it a second time to cut immediately.</li>
         <li><b>Pause</b> (<kbd>P</kbd>) holds the playing cue and pressing it again resumes. <b>Restart</b> jumps back to the cue's start point.</li>
@@ -493,6 +522,7 @@ footer { margin-top: 18px; font-size: 12px; color: var(--muted); display: grid; 
       <h3 id="h-select">Selecting and removing</h3>
       <ul>
         <li>Click a cue to select it. <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+click adds or removes cues, <kbd>Shift</kbd>+click selects a range, and <b>Select all</b> (<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>A</kbd>) selects every cue.</li>
+        <li>On a touch screen, press and hold a cue to start selecting, then tap other cues to add or remove them. Press <b>Select none</b> to finish.</li>
         <li>With several cues selected you can set their colour, turn loop on or off, or remove them together.</li>
         <li><b>Remove</b> (or <kbd>Delete</kbd>) takes cues out straight away. <b>Undo remove</b> (<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd>) puts them back with all their settings. You can undo up to 30 removals.</li>
       </ul>
@@ -512,6 +542,16 @@ footer { margin-top: 18px; font-size: 12px; color: var(--muted); display: grid; 
       <ul>
         <li>The <b>L/R meter</b> shows the level leaving NL Cue, from −60 to 0 dBFS. The white tick holds the recent peak and turns red close to 0 dB.</li>
         <li>An <b>Output</b> menu appears in the header when the browser lets the page choose a sound device. If it isn't there, choose the output, such as your USB interface, in your computer's sound settings before the show.</li>
+      </ul>
+
+      <h3 id="h-tablet">On a tablet</h3>
+      <ul>
+        <li>Use <b>NL Cue for Tablets</b> on iPad and Android tablets. Open <a href="https://nlappsae.github.io/nl-cue/" target="_blank" rel="noopener">nlappsae.github.io/nl-cue</a> in Safari or Chrome and add it to the Home Screen. On iPad: Share, then <b>Add to Home Screen</b>. On Android: the ⋮ menu, then <b>Install app</b>. It then opens full screen and works without internet.</li>
+        <li><b>Add audio</b> opens the Files picker. Put your tracks in the Files app first (iPad), or in Downloads or a folder on the tablet (Android). Tracks from the Apple Music library can't be used.</li>
+        <li>Tap ▶ on a row to play a cue directly. Press and hold a cue to select several.</li>
+        <li>On iPad, cues play even when the silent switch is on. Turn on Do Not Disturb so notifications don't sound through the speakers.</li>
+        <li>A keyboard attached to the tablet works too: Space for GO, Esc to stop, and your cue hotkeys.</li>
+        <li>Cues and projects are stored on the tablet. Use <b>Save file</b> now and then to keep a backup copy in Files or Drive.</li>
       </ul>
 
       <h3 id="h-tips">Before the show</h3>
@@ -554,6 +594,7 @@ footer { margin-top: 18px; font-size: 12px; color: var(--muted); display: grid; 
         <dt>Made by</dt><dd>Neville Lobo, NL Productions LLC</dd>
         <dt>Website</dt><dd><a href="https://www.nevillelobo.me" target="_blank" rel="noopener">www.nevillelobo.me</a></dd>
         <dt>Source code</dt><dd><a href="https://github.com/nlappsae/nl-cue" target="_blank" rel="noopener">github.com/nlappsae/nl-cue</a></dd>
+        <dt>Versions</dt><dd>NL Cue for laptops: <a href="https://github.com/nlappsae/nl-cue" target="_blank" rel="noopener">download from GitHub</a><br>NL Cue for Tablets: <a href="https://nlappsae.github.io/nl-cue/" target="_blank" rel="noopener">nlappsae.github.io/nl-cue</a></dd>
         <dt>Report a problem</dt><dd><a href="https://github.com/nlappsae/nl-cue/issues" target="_blank" rel="noopener">GitHub issues</a></dd>
         <dt>License</dt><dd>MIT (free and open source)</dd>
       </dl>
@@ -605,12 +646,24 @@ SOFTWARE.</pre>
     </div>
   </div>
 </div>
+<div class="install" id="installBar" hidden>
+  <p id="installText"></p>
+  <button type="button" id="installBtn" class="btn primary sm" hidden>Install</button>
+  <button type="button" id="installClose" class="btn sm">Not now</button>
+</div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
 {
   const $ = (s) => document.querySelector(s);
-  const APP_VERSION = "0.1";
+  const APP_VERSION = "0.2";
+  const TABLET = !!window.NLCUE_TABLET;
+  if (TABLET) {
+    document.querySelector(".brand h1").insertAdjacentHTML("beforeend", " <small>for Tablets</small>");
+    document.querySelectorAll("#aboutDlg .about-id h3").forEach((h) => (h.textContent = "NL Cue for Tablets"));
+  }
+  // iPad: play through the speaker even when the silent switch is on.
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
   document.querySelectorAll(".appver").forEach((el) => (el.textContent = APP_VERSION));
   const dbToGain = (db) => (db <= -60 ? 0 : Math.pow(10, db / 20));
   const fmtDb = (db) => (db <= -60 ? "−∞ dB" : (db > 0 ? "+" : db < 0 ? "−" : "") + Math.abs(db).toFixed(1) + " dB");
@@ -636,6 +689,7 @@ SOFTWARE.</pre>
   let sel = 0;
   let picked = new Set();
   let anchor = 0;
+  let touchSel = false; // touch selection mode, started by press-and-hold
   let currentId = null;
   let masterDb = 0;
   let wakeLock = null;
@@ -808,6 +862,7 @@ SOFTWARE.</pre>
     const a = new Audio();
     a.preload = "auto";
     a.src = cue.url;
+    a.load();
     cue.audio = a; cue.state = "idle"; cue.g = 0; cue.fade = null; cue.loops = 0; cue.duration = NaN; cue.error = null;
     cue.lastT = 0; cue.contFired = false; cue.startedAt = 0;
     a.addEventListener("loadedmetadata", () => {
@@ -979,6 +1034,7 @@ SOFTWARE.</pre>
     if (!cues.length) return;
     sel = clamp(i, 0, cues.length - 1);
     anchor = sel;
+    touchSel = false;
     picked = new Set([cues[sel].id]);
     hotkeyCapture = null;
     renderList(); renderInspector();
@@ -1046,6 +1102,7 @@ SOFTWARE.</pre>
     sel = Math.min(indices[0], Math.max(0, cues.length - 1));
     anchor = sel;
     picked = cues[sel] ? new Set([cues[sel].id]) : new Set();
+    touchSel = false;
     saveMeta(); renderList(); renderInspector();
     if (batch.length > 1) toast("Removed " + batch.length + " cues. Undo brings them back.");
   }
@@ -1374,7 +1431,7 @@ SOFTWARE.</pre>
     b.classList.toggle("on", on); b.classList.remove("armed"); delete b.dataset.armed;
     b.textContent = on ? "Show mode on" : "Show mode";
     $("#lockMsg").hidden = !on;
-    $("#addLbl").hidden = on;
+    $("#addBtn").hidden = on;
     $("#projName").readOnly = on;
     $("#pNew").disabled = on; $("#pOpen").disabled = on;
     renderList(); renderInspector();
@@ -1585,7 +1642,6 @@ SOFTWARE.</pre>
       toast("You have unsaved changes. Click Replace current show to open the file anyway.");
       const lbl = $("#projFileLbl");
       lbl.classList.add("armed"); lbl.textContent = "Replace current show";
-      lbl.onclick = (ev) => { ev.preventDefault(); lbl.onclick = null; lbl.classList.remove("armed"); lbl.textContent = "Open project file…"; const f = pendingImport; pendingImport = null; importProject(f); };
       return;
     }
     importProject(file);
@@ -1702,7 +1758,18 @@ SOFTWARE.</pre>
     b.dataset.armed = "1"; b.classList.add("armed"); b.textContent = "Click again to unlock";
     setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.classList.remove("armed"); b.textContent = locked ? "Show mode on" : "Show mode"; } }, 3000);
   });
-  ["pointerdown", "keydown"].forEach((ev) => window.addEventListener(ev, resumeAC, { once: true, capture: true }));
+  // Browsers (iPad especially) only start or resume audio inside a tap or key press, so try on every one.
+  ["pointerdown", "pointerup", "touchend", "keydown", "click"].forEach((ev) =>
+    window.addEventListener(ev, () => { if (!ac || ac.state !== "running") resumeAC(); }, { capture: true, passive: true }));
+  $("#addBtn").addEventListener("click", () => { if (!locked) $("#fileIn").click(); });
+  $("#projFileLbl").addEventListener("click", () => {
+    const lbl = $("#projFileLbl");
+    if (pendingImport) {
+      lbl.classList.remove("armed"); lbl.textContent = "Open project file…";
+      const f = pendingImport; pendingImport = null; importProject(f); return;
+    }
+    $("#projFileIn").click();
+  });
 
   $("#projName").addEventListener("input", (e) => { if (locked) return; project.name = e.target.value; saveMeta(); });
   $("#projName").addEventListener("blur", (e) => { if (!e.target.value.trim()) { project.name = "Untitled show"; renderProject(); } });
@@ -1753,13 +1820,39 @@ SOFTWARE.</pre>
   });
 
   const ul = $("#cues");
+  // Touch: press and hold a cue to start selecting; while several are selected, taps add or remove cues.
+  let lastPointer = "mouse", lp = null, lpFired = false;
+  ul.addEventListener("pointerdown", (e) => {
+    lastPointer = e.pointerType || "mouse";
+    if (lastPointer === "mouse" || e.target.closest("button")) return;
+    const row = e.target.closest(".cue");
+    if (!row) return;
+    lpFired = false;
+    const i = +row.dataset.i;
+    lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => {
+      lp = null; lpFired = true;
+      const id = cues[i] && cues[i].id;
+      if (!id) return;
+      if (touchSel) { if (picked.has(id) && picked.size > 1) picked.delete(id); else picked.add(id); }
+      else { picked = new Set([id]); touchSel = true; toast("Selecting: tap more cues to add them."); }
+      sel = i; anchor = i; hotkeyCapture = null;
+      if (navigator.vibrate) try { navigator.vibrate(15); } catch (err) {}
+      renderList(); renderInspector();
+    }, 500) };
+  });
+  ul.addEventListener("pointermove", (e) => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) { clearTimeout(lp.t); lp = null; } });
+  ["pointerup", "pointercancel"].forEach((ev) => ul.addEventListener(ev, () => { if (lp) { clearTimeout(lp.t); lp = null; } }));
+  ul.addEventListener("contextmenu", (e) => { if (lastPointer !== "mouse") e.preventDefault(); });
   ul.addEventListener("click", (e) => {
+    if (lpFired) { lpFired = false; return; }
     const loopB = e.target.closest("[data-loop]");
     if (loopB) { const i = +loopB.dataset.loop; setLoop(i, !cues[i].loop); if (i === sel) renderInspector(); return; }
     const playB = e.target.closest("[data-play]");
     if (playB) { play(+playB.dataset.play); return; }
     const row = e.target.closest(".cue");
-    if (row) clickRow(+row.dataset.i, e);
+    if (!row) return;
+    if (lastPointer !== "mouse" && touchSel) clickRow(+row.dataset.i, { ctrlKey: true });
+    else clickRow(+row.dataset.i, e);
   });
   ul.addEventListener("mousedown", (e) => { if (e.shiftKey) e.preventDefault(); });
   ul.addEventListener("dblclick", (e) => {
@@ -1886,6 +1979,35 @@ SOFTWARE.</pre>
       },
     };
     $("#pExport").hidden = false;
+  }
+  if (TABLET) {
+    if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    const standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    let snoozed = false;
+    try { snoozed = Date.now() - (+localStorage.getItem("nlcue-install-snooze") || 0) < 14 * 864e5; } catch (e) {}
+    const bar = $("#installBar");
+    const showBar = (text) => { if (standalone || snoozed) return; $("#installText").textContent = text; bar.hidden = false; };
+    if (isIOS) showBar("Install NL Cue for Tablets: tap Share (the square with an arrow), then Add to Home Screen. It then opens full screen, works without internet and keeps your cues safe.");
+    else showBar("Install NL Cue for Tablets: open the browser menu (⋮) and choose Install app or Add to Home screen. It then opens full screen and works without internet.");
+    let deferred = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault(); deferred = e;
+      $("#installBtn").hidden = false;
+      showBar("Install NL Cue for Tablets on this device. It then opens full screen and works without internet.");
+    });
+    $("#installBtn").addEventListener("click", async () => {
+      if (!deferred) return;
+      deferred.prompt();
+      try { await deferred.userChoice; } catch (e) {}
+      deferred = null; bar.hidden = true;
+    });
+    $("#installClose").addEventListener("click", () => {
+      bar.hidden = true;
+      try { localStorage.setItem("nlcue-install-snooze", String(Date.now())); } catch (e) {}
+    });
+    window.addEventListener("appinstalled", () => { bar.hidden = true; });
   }
   boot();
 }

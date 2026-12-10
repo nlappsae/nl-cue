@@ -1,0 +1,2024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NL Cue for Tablets</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#060D1E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NL Cue">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<meta name="claude:search" content="NL Cue is a browser audio cue player for live events, similar to a simple QLab. Load audio files into a numbered cue list and fire them with a big GO button or per-cue hotkeys while watching remaining time, a waveform and a stereo level meter. Dark show-control layout with loops, fades, trims, crossfades, auto-continue, colour-coded cues, a show mode lock and saved projects.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: show-control desk. Transport strip on top, cue list below, inspector on the right. Deliberately single dark look for backstage use. */
+:root {
+  --bg: #060D1E;
+  --panel: #0B1631;
+  --panel-2: #10203F;
+  --line: #1B2D55;
+  --fg: #E4ECFF;
+  --muted: #8193BE;
+  --accent: #2F6BFF;
+  --accent-soft: #A9C8FF;
+  --go: #1FB866;
+  --go-ink: #04210F;
+  --stop: #E5484D;
+  --standby: #F2B53A;
+  --font-ui: "IBM Plex Sans Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-num: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+  background: #060D1E;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 15px;
+  padding-inline: 16px; padding-block: 0 24px; overflow-x: clip;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
+.num, .time, .mono { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+
+/* Header */
+header.top {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding-block: 14px; border-bottom: 1px solid var(--line); margin-bottom: 16px;
+}
+body.locked header.top { border-bottom-color: var(--standby); }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+.brand svg { width: 38px; height: 38px; border-radius: 9px; display: block; }
+.brand h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 0.02em; }
+.brand h1 span { color: var(--accent-soft); font-weight: 500; }
+.master { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; }
+.master input { width: 120px; accent-color: var(--accent); }
+.master output { width: 64px; text-align: right; color: var(--fg); font-size: 13px; }
+.master select {
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px;
+  text-transform: none; letter-spacing: 0; font-size: 13px; max-width: 200px;
+}
+.btn {
+  border: 1px solid var(--line); background: var(--panel-2); border-radius: 8px;
+  padding: 8px 14px; font-weight: 600; letter-spacing: 0.04em;
+}
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.danger { background: transparent; border-color: var(--stop); color: var(--stop); }
+.btn.danger:hover { background: var(--stop); color: #fff; }
+.btn.danger.armed, .btn.armed { background: var(--stop); border-color: var(--stop); color: #fff; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn:disabled:hover { border-color: var(--line); }
+.btn.sm { padding: 6px 12px; font-size: 13px; }
+.btn.lock.on { background: var(--standby); border-color: var(--standby); color: #2A1C00; }
+.btn.lock.on.armed { background: var(--stop); border-color: var(--stop); color: #fff; }
+
+/* Project bar */
+.projbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.projname {
+  background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 6px 10px;
+  font-size: 18px; font-weight: 600; width: min(320px, 100%); min-width: 0;
+}
+.projname:hover, .projname:focus { border-color: var(--line); background: var(--panel); }
+body.locked .projname:hover { border-color: transparent; background: transparent; }
+.projstate { display: flex; align-items: center; gap: 6px; margin-right: auto; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.projstate::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--go); flex: none; }
+.projstate.dirty::before { background: var(--standby); }
+.projstate.new::before { background: var(--muted); }
+.projbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.lockmsg { font-size: 13px; color: var(--standby); font-weight: 600; }
+
+/* Grid */
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.left { display: grid; gap: 16px; min-width: 0; }
+@media (max-width: 920px) { .desk { grid-template-columns: minmax(0, 1fr); } }
+
+/* Transport */
+.transport {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  padding: 18px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: start;
+}
+@media (max-width: 620px) { .transport { grid-template-columns: minmax(0, 1fr); } }
+.go-wrap { display: grid; gap: 8px; justify-items: center; width: 170px; }
+@media (max-width: 620px) { .go-wrap { width: 100%; } }
+.go {
+  width: 150px; height: 110px; border-radius: 14px; border: 0;
+  background: var(--go); color: var(--go-ink); font-size: 44px; font-weight: 700; letter-spacing: 0.06em;
+  box-shadow: inset 0 -5px 0 rgba(0,0,0,0.22);
+}
+.go:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 rgba(0,0,0,0.22); }
+.go:disabled { background: var(--panel-2); color: var(--muted); cursor: not-allowed; }
+@media (max-width: 620px) { .go { width: 100%; height: 84px; } }
+.standby { font-size: 13px; color: var(--muted); text-align: center; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.standby b { color: var(--standby); font-weight: 600; }
+.sbnote { font-size: 13px; color: var(--standby); text-align: center; width: 100%; line-height: 1.35; overflow-wrap: anywhere; }
+.now { min-width: 0; display: grid; gap: 10px; }
+.now-head { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.pill {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 99px; background: var(--panel-2); color: var(--muted); flex: none;
+}
+.pill.playing { background: var(--go); color: var(--go-ink); }
+.pill.paused, .pill.waiting { background: var(--standby); color: #2A1C00; }
+.pill.fading { background: var(--accent); color: #fff; }
+.now-name { font-size: 20px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.now-note { font-size: 13px; color: var(--muted); margin-top: -6px; overflow-wrap: anywhere; }
+.clock-row { display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+.big { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: clamp(40px, 7vw, 64px); font-weight: 600; line-height: 1; letter-spacing: -0.01em; }
+.big.warn { color: var(--standby); }
+.big.crit { color: var(--stop); }
+.big.idle { color: var(--muted); }
+.stats { display: flex; gap: 18px; flex-wrap: wrap; }
+.stat { display: grid; gap: 2px; }
+.stat small { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.stat span { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 16px; }
+.scrub { position: relative; height: 56px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); cursor: pointer; overflow: hidden; touch-action: none; }
+.scrub canvas, .iwave canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.meter { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 4px 8px; align-items: center; font-size: 11px; color: var(--muted); font-family: var(--font-num); }
+.meter.off { opacity: 0.45; }
+.mbar { position: relative; height: 8px; border-radius: 4px; overflow: hidden; background: linear-gradient(90deg, var(--go) 0 80%, var(--standby) 80% 93%, var(--stop) 93% 100%); }
+.mbar i { position: absolute; top: 0; bottom: 0; right: 0; width: 100%; background: var(--line); }
+.mbar b { position: absolute; top: 0; bottom: 0; width: 2px; left: 0; background: var(--fg); opacity: 0; }
+.mscale { position: relative; height: 12px; grid-column: 2; }
+.mscale span { position: absolute; top: 0; transform: translateX(-50%); }
+.mscale span:first-child { transform: none; }
+.mscale span:last-child { transform: translateX(-100%); }
+.transport-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Cue list */
+.list-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.list-head {
+  display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap;
+}
+.list-head h2 { margin: 0 auto 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); font-weight: 600; }
+.cols, .cue {
+  display: grid; grid-template-columns: 34px 14px minmax(0, 1fr) 62px 128px 34px; gap: 10px; align-items: center;
+}
+.cols { padding: 6px 14px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; border-bottom: 1px solid var(--line); }
+.cues { list-style: none; margin: 0; padding: 0; }
+.cue { position: relative; padding: 10px 14px; border-bottom: 1px solid var(--line); cursor: default; user-select: none; }
+.cue:last-child { border-bottom: 0; }
+.cue:hover { background: rgba(47, 107, 255, 0.06); }
+.cue.sel { box-shadow: inset 3px 0 0 var(--standby); }
+.cue.picked { background: rgba(47, 107, 255, 0.16); }
+.cue.picked:hover { background: rgba(47, 107, 255, 0.22); }
+.cue.active { background: rgba(31, 184, 102, 0.10); }
+.cue.sel.active { box-shadow: inset 3px 0 0 var(--go); }
+.cue .num { color: var(--muted); font-size: 13px; text-align: center; border-radius: 6px; padding: 2px 0; }
+.cue .num.col { color: #08101F; font-weight: 600; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.cue.playing .dot { background: var(--go); box-shadow: 0 0 8px var(--go); }
+.cue.paused .dot { background: var(--standby); }
+.cue.fading .dot { background: var(--accent); }
+.cue.waiting .dot { background: var(--standby); box-shadow: 0 0 8px var(--standby); }
+.cue .name { min-width: 0; display: grid; gap: 2px; }
+.cue .nl { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cue .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.tag { flex: none; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; line-height: 16px; }
+.tag.ex { border-color: transparent; padding: 0; }
+.cue .note { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cue .err { color: var(--stop); font-size: 12px; white-space: normal; }
+.loop-btn {
+  border: 1px solid var(--line); background: transparent; border-radius: 6px; padding: 3px 0; font-size: 11px;
+  font-weight: 700; letter-spacing: 0.08em; color: var(--muted);
+}
+.loop-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.loop-btn:disabled { cursor: not-allowed; opacity: 0.7; }
+.cue .time { font-size: 13px; text-align: right; color: var(--muted); white-space: nowrap; }
+.cue.active .time { color: var(--fg); }
+.play-btn {
+  width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2);
+  display: grid; place-items: center; padding: 0;
+}
+.play-btn:hover { border-color: var(--go); }
+.play-btn svg { width: 12px; height: 12px; fill: var(--go); }
+.cue .mini { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: var(--go); }
+.cue.paused .mini { background: var(--standby); }
+.empty { padding: 36px 18px; text-align: center; color: var(--muted); display: grid; gap: 6px; }
+.empty strong { color: var(--fg); font-size: 16px; }
+@media (max-width: 560px) {
+  .cols, .cue { grid-template-columns: 26px 10px minmax(0, 1fr) 54px 34px; }
+  .cols .c-time, .cue .time { display: none; }
+}
+
+/* Inspector */
+.inspector { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 14px; }
+.inspector h2, .keys h2 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); font-weight: 600; }
+fieldset.ifs { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 14px; }
+.field { display: grid; gap: 6px; }
+.field label, .field .lab { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; display: flex; justify-content: space-between; gap: 8px; }
+.field label output { color: var(--fg); font-family: var(--font-num); text-transform: none; letter-spacing: 0; }
+.field input[type=text], .field input[type=number], .field select, .field textarea {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%;
+}
+.field textarea { resize: vertical; min-height: 54px; line-height: 1.4; }
+.field input[type=range] { width: 100%; accent-color: var(--accent); }
+.hint { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.swatches { display: flex; gap: 6px; flex-wrap: wrap; }
+.sw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--line); padding: 0; background: var(--bg); position: relative; }
+.sw.on { box-shadow: 0 0 0 2px var(--fg); }
+.sw.none::after { content: ""; position: absolute; left: 3px; right: 3px; top: 50%; height: 2px; background: var(--muted); transform: rotate(-45deg); }
+.hkbtn { font-family: var(--font-num); text-align: left; }
+.hkbtn.cap { background: var(--standby); border-color: var(--standby); color: #2A1C00; }
+.iwave { position: relative; height: 84px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); touch-action: none; cursor: ew-resize; overflow: hidden; }
+fieldset:disabled .iwave { cursor: default; }
+.meta { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; margin: 0; }
+.meta dt { color: var(--muted); }
+.meta dd { margin: 0; font-family: var(--font-num); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.row-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.row-btns .btn { padding: 6px 10px; font-size: 13px; }
+.keys { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+.keys div { display: flex; justify-content: space-between; gap: 10px; }
+kbd { font-family: var(--font-num); font-size: 12px; background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; color: var(--fg); white-space: nowrap; }
+.cue kbd { font-size: 11px; padding: 0 5px; flex: none; }
+.side { display: grid; gap: 16px; }
+footer { margin-top: 18px; font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
+
+/* Overlays */
+.drop {
+  position: fixed; inset: 0; background: rgba(6, 13, 30, 0.86); display: grid; place-items: center; z-index: 50;
+  border: 3px dashed var(--accent); font-size: 22px; font-weight: 600; pointer-events: none;
+}
+.overlay { position: fixed; inset: 0; background: rgba(6, 13, 30, 0.75); display: grid; place-items: center; z-index: 40; padding: 16px; }
+.dlg {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; width: min(580px, 100%); max-height: 80vh;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden;
+}
+.dlg-head, .dlg-foot { display: flex; align-items: center; gap: 8px; padding: 14px 16px; flex-wrap: wrap; }
+.dlg-head { border-bottom: 1px solid var(--line); }
+.dlg-foot { border-top: 1px solid var(--line); justify-content: space-between; }
+.dlg-head h2 { margin: 0 auto 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); font-weight: 600; }
+.plist { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+.plist li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.plist li.cur { box-shadow: inset 3px 0 0 var(--accent); }
+.plist .pn { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plist .pm { font-size: 12px; color: var(--muted); font-family: var(--font-num); }
+.plist .pb { display: flex; gap: 6px; }
+.plist .none { display: block; color: var(--muted); text-align: center; padding: 28px 16px; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 16px; z-index: 60;
+  max-width: calc(100% - 32px); font-size: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.toast.err { border-color: var(--stop); }
+.dlg.help { width: min(760px, 100%); max-height: 86vh; }
+.helpbody { overflow-y: auto; padding: 4px 20px 20px; line-height: 1.55; font-size: 15px; }
+.helpbody h3 { margin: 20px 0 6px; font-size: 17px; color: var(--accent-soft); }
+.helpbody p { margin: 0 0 8px; max-width: 68ch; }
+.helpbody ul, .helpbody ol { margin: 0 0 8px; padding-left: 20px; max-width: 68ch; }
+.helpbody li { margin-bottom: 4px; }
+.helpbody b { color: var(--fg); }
+.helpnav { display: flex; gap: 6px; flex-wrap: wrap; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.helpnav a { font-size: 13px; color: var(--accent-soft); text-decoration: none; border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; }
+.helpnav a:hover { border-color: var(--accent); }
+.dlg.help { grid-template-rows: auto auto minmax(0, 1fr); }
+.dlg.about { grid-template-rows: auto minmax(0, 1fr); width: min(640px, 100%); }
+.about-id { display: flex; align-items: center; gap: 16px; padding-top: 16px; }
+.about-id svg { width: 72px; height: 72px; border-radius: 16px; flex: none; }
+.about-id h3 { margin: 0; font-size: 26px; color: var(--fg); }
+.about-id p { margin: 2px 0 0; color: var(--muted); }
+.about-meta { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; margin: 16px 0 4px; font-size: 14px; }
+.about-meta dt { color: var(--muted); }
+.about-meta dd { margin: 0; overflow-wrap: anywhere; }
+.helpbody a { color: var(--accent-soft); }
+.lic summary { cursor: pointer; color: var(--accent-soft); font-weight: 600; margin-bottom: 8px; }
+.lic pre { white-space: pre-wrap; font-family: var(--font-num); font-size: 12px; line-height: 1.5; color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 0; }
+.verlink { background: none; border: 0; padding: 0; color: var(--accent-soft); text-decoration: underline; font-size: 12px; }
+/* Touch: hidden-but-clickable file inputs, larger targets, no iOS zoom on focus */
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; opacity: 0; }
+.cue { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.brand h1 small { font-size: 14px; font-weight: 500; color: var(--muted); letter-spacing: 0.02em; }
+@media (pointer: coarse) {
+  .btn { min-height: 44px; }
+  .btn.sm { min-height: 40px; }
+  .cue { padding: 14px; }
+  .cols, .cue { grid-template-columns: 34px 12px minmax(0, 1fr) 64px 120px 44px; }
+  .loop-btn { padding: 10px 0; }
+  .play-btn { width: 44px; height: 44px; }
+  .play-btn svg { width: 14px; height: 14px; }
+  .sw { width: 34px; height: 34px; }
+  input, select, textarea { font-size: 16px !important; }
+  .check { min-height: 36px; }
+  .check input { width: 22px; height: 22px; }
+  .scrub { height: 64px; }
+  .iwave { height: 100px; }
+}
+@media (pointer: coarse) and (max-width: 560px) {
+  .cols, .cue { grid-template-columns: 26px 10px minmax(0, 1fr) 56px 44px; }
+}
+@media (hover: none) and (pointer: coarse) { .keys { display: none; } }
+.install {
+  position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 45;
+  background: var(--panel-2); border: 1px solid var(--accent); border-radius: 12px; padding: 12px 14px;
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); max-width: 760px; margin-inline: auto;
+}
+.install p { margin: 0; flex: 1 1 260px; line-height: 1.45; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <defs>
+        <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F6BFF"/><stop offset="1" stop-color="#021B4F"/></linearGradient>
+        <mask id="lk" maskUnits="userSpaceOnUse" x="0" y="0" width="210" height="200"><rect width="210" height="200" fill="#fff"/><path d="M130 20 H162 V148 H190 V180 H130 Z" fill="#000" stroke="#000" stroke-width="10"/></mask>
+      </defs>
+      <rect width="200" height="200" rx="46" fill="url(#lg)"/>
+      <g transform="translate(100 84) scale(0.5) translate(-105 -100)">
+        <g mask="url(#lk)"><polygon points="20,20 56,20 164,180 128,180" fill="#fff"/><rect x="20" y="20" width="32" height="160" fill="#fff"/></g>
+        <path d="M130 20 H162 V148 H190 V180 H130 Z" fill="#A9C8FF"/>
+      </g>
+      <g fill="#A9C8FF">
+        <rect x="55" y="149" width="7" height="8" rx="3.5" opacity=".55"/><rect x="67" y="144" width="7" height="18" rx="3.5" opacity=".7"/>
+        <rect x="79" y="138" width="7" height="30" rx="3.5" opacity=".85"/><rect x="91" y="134" width="7" height="38" rx="3.5" fill="#fff"/>
+        <rect x="103" y="140" width="7" height="26" rx="3.5" fill="#fff"/><rect x="115" y="136" width="7" height="34" rx="3.5" opacity=".85"/>
+        <rect x="127" y="143" width="7" height="20" rx="3.5" opacity=".7"/><rect x="139" y="149" width="7" height="8" rx="3.5" opacity=".55"/>
+      </g>
+    </svg>
+    <h1>NL <span>Cue</span></h1>
+  </div>
+  <div class="master" id="outWrap" hidden>
+    <label for="outSel">Output</label>
+    <select id="outSel"><option value="">System default</option></select>
+  </div>
+  <div class="master">
+    <label for="master">Master</label>
+    <input id="master" type="range" min="-60" max="0" step="0.5" value="0">
+    <output id="masterOut" class="mono">0.0 dB</output>
+  </div>
+  <button id="aboutBtn" class="btn" title="About NL Cue">About</button>
+  <button id="helpBtn" class="btn" title="How to use NL Cue (?)">Help</button>
+  <button id="lockBtn" class="btn lock" title="Lock editing for the show. GO, Stop, Pause and hotkeys keep working.">Show mode</button>
+  <button id="stopAll" class="btn danger" title="Stop all cues (Esc)">Stop all</button>
+</header>
+
+<div class="projbar">
+  <input id="projName" class="projname" type="text" value="Untitled show" aria-label="Project name" spellcheck="false">
+  <span id="projState" class="projstate new">Not saved yet</span>
+  <span id="lockMsg" class="lockmsg" hidden>Show mode: editing is locked</span>
+  <div class="projbtns">
+    <button id="pNew" class="btn sm" title="Start an empty project">New</button>
+    <button id="pOpen" class="btn sm" title="Open a saved project or a project file">Open</button>
+    <button id="pSave" class="btn sm primary" title="Save this project in this browser (Ctrl/Cmd+S)">Save</button>
+    <button id="pExport" class="btn sm" title="Save the project and its audio as one .zip file you can move to another computer" hidden>Save file</button>
+  </div>
+</div>
+
+<main class="desk">
+  <div class="left">
+    <section class="transport" aria-label="Transport">
+      <div class="go-wrap">
+        <button id="go" class="go" title="Play standby cue (Space)">GO</button>
+        <div class="standby" id="standby">Standby: —</div>
+        <div class="sbnote" id="sbNote" hidden></div>
+      </div>
+      <div class="now">
+        <div class="now-head">
+          <span class="pill" id="statePill">Stopped</span>
+          <span class="now-name" id="nowName">Nothing playing</span>
+        </div>
+        <div class="now-note" id="nowNote" hidden></div>
+        <div class="clock-row">
+          <div class="stat">
+            <small>Remaining</small>
+            <div class="big idle" id="remain">00:00.0</div>
+          </div>
+          <div class="stats">
+            <div class="stat"><small>Elapsed</small><span id="elapsed">00:00.0</span></div>
+            <div class="stat"><small>Duration</small><span id="dur">00:00.0</span></div>
+            <div class="stat"><small>Loop pass</small><span id="loops">—</span></div>
+          </div>
+        </div>
+        <div class="scrub" id="scrub" title="Click or drag to jump within the playing cue"><canvas id="scrubCv"></canvas></div>
+        <div class="meter off" id="meter" title="Output level (dBFS)">
+          <span>L</span><div class="mbar"><i id="mL"></i><b id="pL"></b></div>
+          <span>R</span><div class="mbar"><i id="mR"></i><b id="pR"></b></div>
+          <div class="mscale"><span style="left:0">−60</span><span style="left:60%">−24</span><span style="left:80%">−12</span><span style="left:90%">−6</span><span style="left:100%">0</span></div>
+        </div>
+        <div class="transport-btns">
+          <button id="pause" class="btn" title="Pause or resume (P)">Pause</button>
+          <button id="restart" class="btn" title="Restart playing cue from its start point">Restart</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="list-panel" aria-label="Cue list">
+      <div class="list-head">
+        <h2>Cue list</h2>
+        <button id="selAll" class="btn sm" title="Select every cue (Ctrl/Cmd+A)">Select all</button>
+        <button type="button" class="btn primary" id="addBtn">Add audio</button>
+        <input id="fileIn" class="vh" type="file" multiple tabindex="-1" aria-hidden="true" accept="audio/*,video/mp4,video/webm,.mp3,.wav,.m4a,.aac,.ogg,.oga,.opus,.flac,.aif,.aiff,.caf,.webm,.mp4">
+      </div>
+      <div class="cols"><span>#</span><span></span><span>Name</span><span>Loop</span><span class="c-time" style="text-align:right">Time</span><span></span></div>
+      <ul class="cues" id="cues"></ul>
+      <div class="empty" id="empty" hidden>
+        <strong>No cues yet</strong>
+        <span>Drop audio files anywhere on this page, or use Add audio.</span>
+      </div>
+    </section>
+  </div>
+
+  <aside class="side">
+    <section class="inspector" id="inspector" aria-label="Cue settings">
+      <h2>Cue settings</h2>
+      <div id="inspBody"></div>
+    </section>
+    <section class="keys" aria-label="Keyboard shortcuts">
+      <h2>Keys</h2>
+      <div><span>Play standby cue</span><kbd>Space</kbd></div>
+      <div><span>Play a cue by its hotkey</span><span>Set in cue settings</span></div>
+      <div><span>Stop all (press twice to cut)</span><kbd>Esc</kbd></div>
+      <div><span>Pause / resume</span><kbd>P</kbd></div>
+      <div><span>Move standby</span><span><kbd>↑</kbd> <kbd>↓</kbd></span></div>
+      <div><span>Toggle loop on standby</span><kbd>L</kbd></div>
+      <div><span>Select more cues</span><span><kbd>Ctrl</kbd>/<kbd>⇧</kbd> + click</span></div>
+      <div><span>Select all</span><span><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>A</kbd></span></div>
+      <div><span>Remove selected</span><kbd>Delete</kbd></div>
+      <div><span>Undo remove</span><span><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Z</kbd></span></div>
+      <div><span>Save project</span><span><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>S</kbd></span></div>
+      <div><span>Play a cue directly</span><span>Double-click</span></div>
+      <div><span>Help</span><kbd>?</kbd></div>
+    </section>
+  </aside>
+</main>
+
+<footer>
+  <span><button type="button" class="verlink" id="aboutLink">NL Cue <span class="appver"></span></button> · Free and open source under the MIT License.</span>
+  <span>Plays any format your browser can decode: MP3, WAV, AAC/M4A, OGG, Opus, FLAC, and audio from MP4/WebM video. AIFF and CAF play in Safari only.</span>
+  <span id="storeNote">Projects are saved in this browser. Use Save file to take a show, with its audio, to another computer.</span>
+</footer>
+
+<div class="drop" id="drop" hidden>Drop audio files or a project file</div>
+
+<div class="overlay" id="projDlg" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <div class="dlg-head"><h2 id="dlgTitle">Projects in this browser</h2><button id="dlgClose" class="btn sm">Close</button></div>
+    <ul class="plist" id="plist"></ul>
+    <div class="dlg-foot">
+      <button type="button" class="btn sm" id="projFileLbl">Open project file…</button>
+      <input id="projFileIn" class="vh" type="file" tabindex="-1" aria-hidden="true" accept=".zip,application/zip,application/x-zip-compressed">
+      <span style="font-size:12px;color:var(--muted)">Project files are .zip files made with Save file.</span>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="helpDlg" hidden>
+  <div class="dlg help" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="dlg-head"><h2 id="helpTitle">How to use NL Cue</h2><button id="helpClose" class="btn sm">Close</button></div>
+    <nav class="helpnav" aria-label="Help sections">
+      <a href="#h-start">Getting started</a><a href="#h-play">Playing cues</a><a href="#h-time">Timing</a><a href="#h-settings">Cue settings</a>
+      <a href="#h-select">Selecting and removing</a><a href="#h-projects">Projects</a><a href="#h-show">Show mode</a><a href="#h-out">Output and meter</a><a href="#h-tablet">On a tablet</a><a href="#h-tips">Before the show</a>
+    </nav>
+    <div class="helpbody" id="helpBody">
+      <h3 id="h-start">Getting started</h3>
+      <p>NL Cue plays audio files as a numbered cue list, like a simple QLab.</p>
+      <ol>
+        <li>Drop audio files anywhere on the page, or press <b>Add audio</b>. Each file becomes a cue at the bottom of the list.</li>
+        <li>Supported: MP3, WAV, AAC/M4A, OGG, Opus, FLAC and the audio from MP4/WebM video. AIFF and CAF only play in Safari. A file the browser can't play shows a red message on its cue.</li>
+        <li>On first use the list holds three example cues. Select them all and press Remove when you're ready to build your own show.</li>
+      </ol>
+
+      <h3 id="h-play">Playing cues</h3>
+      <ul>
+        <li><b>GO</b> (or <kbd>Space</kbd>) plays the <b>standby</b> cue, which has the yellow bar on the left of its row, then moves standby to the next cue. Move standby with <kbd>↑</kbd> <kbd>↓</kbd> or by clicking a cue.</li>
+        <li>To fire a cue without moving standby, press the green ▶ on its row, double-click the row (with a mouse), or press its <b>hotkey</b>.</li>
+        <li>Starting a cue stops whatever is playing, using each cue's fade out. Cues set to <b>Play over other cues</b> are the exception: they leave the others running.</li>
+        <li><b>Stop all</b> (or <kbd>Esc</kbd>) fades everything out. Press it a second time to cut immediately.</li>
+        <li><b>Pause</b> (<kbd>P</kbd>) holds the playing cue and pressing it again resumes. <b>Restart</b> jumps back to the cue's start point.</li>
+        <li>Click or drag on the waveform in the transport to jump within the playing cue.</li>
+      </ul>
+
+      <h3 id="h-time">Timing</h3>
+      <ul>
+        <li><b>Remaining</b> counts down the playing cue. It turns amber at 10 seconds and red at 5 seconds (not on looping cues).</li>
+        <li><b>Elapsed</b> and <b>Duration</b> follow the trimmed section of the cue, not the whole file. <b>Loop pass</b> shows which repeat a looping cue is on.</li>
+        <li>Each playing row shows elapsed / remaining time and a thin progress line. When nothing plays, the big clock shows the standby cue's length.</li>
+        <li>While an auto-continue is waiting, the transport says <b>Waiting</b> and counts down to the next cue.</li>
+      </ul>
+
+      <h3 id="h-settings">Cue settings</h3>
+      <p>Select one cue to edit it in the panel on the right.</p>
+      <ul>
+        <li><b>Name</b>, <b>Colour</b> and <b>Note</b>: the colour fills the cue number. The note shows under the name, under GO when the cue is on standby, and in the transport while it plays. Use it for your cue line, such as "On MC's cue: please welcome".</li>
+        <li><b>Level</b>: the cue's own volume, from 0 dB down to silent. <b>Master</b> in the header turns everything up or down together.</li>
+        <li><b>Fade in / Fade out</b>: seconds to fade up when the cue starts and to fade down when it's stopped.</li>
+        <li><b>Crossfade</b>: when this cue starts, the cues it stops fade out over this time while it fades in over the same time. This replaces the fades above for that moment.</li>
+        <li><b>Hotkey</b>: press <b>Set hotkey</b>, then a letter, number or F-key. Delete clears it and Esc cancels. Space, P and L are taken by NL Cue. A key can belong to only one cue, so giving it to a new cue takes it from the old one.</li>
+        <li><b>Trim</b>: drag the yellow markers on the waveform, or type <b>Start at</b> and <b>End at</b> in seconds, to skip a silent intro or stop early. Leave End at empty to play to the end of the file.</li>
+        <li><b>Loop until stopped</b>: repeats the trimmed section until you stop it or start another cue. You can also use the LOOP button on the row or <kbd>L</kbd> for the standby cue.</li>
+        <li><b>Play over other cues</b>: for stings and sound effects that should play on top of a bed.</li>
+        <li><b>When it ends → Play next cue</b>: the next cue starts by itself after the <b>Wait</b> time. If the next cue has a crossfade, it starts that many seconds before this one ends so they overlap. Looping cues never end, so they won't continue on their own.</li>
+        <li><b>Move up / Move down</b> reorder the cue.</li>
+      </ul>
+      <p>The tags on each row show its setup at a glance: the hotkey, <b>Over</b>, <b>XF</b> (crossfade) and <b>Auto ▸</b> (plays the next cue).</p>
+
+      <h3 id="h-select">Selecting and removing</h3>
+      <ul>
+        <li>Click a cue to select it. <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+click adds or removes cues, <kbd>Shift</kbd>+click selects a range, and <b>Select all</b> (<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>A</kbd>) selects every cue.</li>
+        <li>On a touch screen, press and hold a cue to start selecting, then tap other cues to add or remove them. Press <b>Select none</b> to finish.</li>
+        <li>With several cues selected you can set their colour, turn loop on or off, or remove them together.</li>
+        <li><b>Remove</b> (or <kbd>Delete</kbd>) takes cues out straight away. <b>Undo remove</b> (<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Z</kbd>) puts them back with all their settings. You can undo up to 30 removals.</li>
+      </ul>
+
+      <h3 id="h-projects">Projects</h3>
+      <ul>
+        <li>Click the project name above the transport to rename it. The dot beside it shows whether you have unsaved changes.</li>
+        <li><b>Save</b> (<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>S</kbd>) keeps the show and its audio in this browser. <b>Open</b> lists saved projects, and <b>New</b> starts an empty one. If you have unsaved changes, New and Open ask for a second click.</li>
+        <li><b>Save file</b> saves the whole show, audio included, as one .zip file. To use it on another computer, open NL Cue there and choose Open → Open project file, or drop the .zip onto the page.</li>
+        <li>Your current cue list is also kept between visits, so closing the page doesn't lose it. Saved projects stay in this browser on this computer only, so use Save file for a backup.</li>
+      </ul>
+
+      <h3 id="h-show">Show mode</h3>
+      <p>Press <b>Show mode</b> before doors open. It locks adding, removing, reordering and editing cues, as well as New and Open. GO, Stop all, Pause, Restart, hotkeys and Save keep working. To turn it off, click the button twice.</p>
+
+      <h3 id="h-out">Output and meter</h3>
+      <ul>
+        <li>The <b>L/R meter</b> shows the level leaving NL Cue, from −60 to 0 dBFS. The white tick holds the recent peak and turns red close to 0 dB.</li>
+        <li>An <b>Output</b> menu appears in the header when the browser lets the page choose a sound device. If it isn't there, choose the output, such as your USB interface, in your computer's sound settings before the show.</li>
+      </ul>
+
+      <h3 id="h-tablet">On a tablet</h3>
+      <ul>
+        <li>Use <b>NL Cue for Tablets</b> on iPad and Android tablets. Open <a href="https://nlappsae.github.io/nl-cue/" target="_blank" rel="noopener">nlappsae.github.io/nl-cue</a> in Safari or Chrome and add it to the Home Screen. On iPad: Share, then <b>Add to Home Screen</b>. On Android: the ⋮ menu, then <b>Install app</b>. It then opens full screen and works without internet.</li>
+        <li><b>Add audio</b> opens the Files picker. Put your tracks in the Files app first (iPad), or in Downloads or a folder on the tablet (Android). Tracks from the Apple Music library can't be used.</li>
+        <li>Tap ▶ on a row to play a cue directly. Press and hold a cue to select several.</li>
+        <li>On iPad, cues play even when the silent switch is on. Turn on Do Not Disturb so notifications don't sound through the speakers.</li>
+        <li>A keyboard attached to the tablet works too: Space for GO, Esc to stop, and your cue hotkeys.</li>
+        <li>Cues and projects are stored on the tablet. Use <b>Save file</b> now and then to keep a backup copy in Files or Drive.</li>
+      </ul>
+
+      <h3 id="h-tips">Before the show</h3>
+      <ol>
+        <li>Load and order your cues, set levels and fades, and play each one once to check it.</li>
+        <li>Save, then use Save file to keep a backup copy.</li>
+        <li>Check the computer's output device and system volume, and watch the meter while you line-check.</li>
+        <li>Put the first cue on standby and turn on Show mode.</li>
+        <li>Keep this tab visible during the show. The app asks the screen to stay awake while cues play, but turn off sleep and notifications on the computer too.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="aboutDlg" hidden>
+  <div class="dlg about" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+    <div class="dlg-head"><h2 id="aboutTitle">About</h2><button id="aboutClose" class="btn sm">Close</button></div>
+    <div class="helpbody">
+      <div class="about-id">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+      <defs>
+        <linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F6BFF"/><stop offset="1" stop-color="#021B4F"/></linearGradient>
+        <mask id="lk2" maskUnits="userSpaceOnUse" x="0" y="0" width="210" height="200"><rect width="210" height="200" fill="#fff"/><path d="M130 20 H162 V148 H190 V180 H130 Z" fill="#000" stroke="#000" stroke-width="10"/></mask>
+      </defs>
+      <rect width="200" height="200" rx="46" fill="url(#lg2)"/>
+      <g transform="translate(100 84) scale(0.5) translate(-105 -100)">
+        <g mask="url(#lk2)"><polygon points="20,20 56,20 164,180 128,180" fill="#fff"/><rect x="20" y="20" width="32" height="160" fill="#fff"/></g>
+        <path d="M130 20 H162 V148 H190 V180 H130 Z" fill="#A9C8FF"/>
+      </g>
+      <g fill="#A9C8FF">
+        <rect x="55" y="149" width="7" height="8" rx="3.5" opacity=".55"/><rect x="67" y="144" width="7" height="18" rx="3.5" opacity=".7"/>
+        <rect x="79" y="138" width="7" height="30" rx="3.5" opacity=".85"/><rect x="91" y="134" width="7" height="38" rx="3.5" fill="#fff"/>
+        <rect x="103" y="140" width="7" height="26" rx="3.5" fill="#fff"/><rect x="115" y="136" width="7" height="34" rx="3.5" opacity=".85"/>
+        <rect x="127" y="143" width="7" height="20" rx="3.5" opacity=".7"/><rect x="139" y="149" width="7" height="8" rx="3.5" opacity=".55"/>
+      </g>
+    </svg>
+        <div><h3>NL Cue</h3><p>Version <span class="appver"></span> · Audio cue player for live events</p></div>
+      </div>
+      <dl class="about-meta">
+        <dt>Made by</dt><dd>Neville Lobo, NL Productions LLC</dd>
+        <dt>Website</dt><dd><a href="https://www.nevillelobo.me" target="_blank" rel="noopener">www.nevillelobo.me</a></dd>
+        <dt>Source code</dt><dd><a href="https://github.com/nlappsae/nl-cue" target="_blank" rel="noopener">github.com/nlappsae/nl-cue</a></dd>
+        <dt>Versions</dt><dd>NL Cue for laptops: <a href="https://github.com/nlappsae/nl-cue" target="_blank" rel="noopener">download from GitHub</a><br>NL Cue for Tablets: <a href="https://nlappsae.github.io/nl-cue/" target="_blank" rel="noopener">nlappsae.github.io/nl-cue</a></dd>
+        <dt>Report a problem</dt><dd><a href="https://github.com/nlappsae/nl-cue/issues" target="_blank" rel="noopener">GitHub issues</a></dd>
+        <dt>License</dt><dd>MIT (free and open source)</dd>
+      </dl>
+
+      <h3>Free and open source</h3>
+      <p>NL Cue is free to use, copy, change and share, for any purpose, including paid work on shows. The source code is public on GitHub. Suggestions, bug reports and improvements are welcome there.</p>
+
+      <h3>Your files stay on your computer</h3>
+      <p>Everything runs inside your browser. Your audio files, cue lists and projects are stored only in this browser on this computer. NL Cue has no accounts, no tracking and no analytics, and it never uploads your audio anywhere.</p>
+
+      <h3>Browser support</h3>
+      <p>Works best in a current version of Chrome or Edge on Windows or macOS. Safari and Firefox play cues too, but choosing an output device only works in Chrome and Edge.</p>
+
+      <h3>Credits</h3>
+      <ul>
+        <li>Built with the browser's own Web Audio and IndexedDB features. No third-party code libraries.</li>
+        <li>Type set in IBM Plex Sans Condensed and IBM Plex Mono, licensed under the SIL Open Font License.</li>
+        <li>Inspired by the basic audio cues in QLab. QLab is a trademark of Figure 53, LLC. NL Cue is an independent project and is not affiliated with or endorsed by Figure 53.</li>
+      </ul>
+
+      <h3>No warranty</h3>
+      <p>NL Cue is provided as is, without warranty of any kind. Always load and test your show on the computer you'll use, before doors open.</p>
+
+      <details class="lic">
+        <summary>MIT License (full text)</summary>
+<pre>MIT License
+
+Copyright (c) 2026 Neville Lobo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+      </details>
+      <p style="margin-top:16px;color:var(--muted);font-size:13px">© 2026 Neville Lobo, NL Productions LLC. Sharjah Media City Freezone, Sharjah, UAE.</p>
+    </div>
+  </div>
+</div>
+<div class="install" id="installBar" hidden>
+  <p id="installText"></p>
+  <button type="button" id="installBtn" class="btn primary sm" hidden>Install</button>
+  <button type="button" id="installClose" class="btn sm">Not now</button>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>window.NLCUE_TABLET = true;</script>
+<script>
+{
+  const $ = (s) => document.querySelector(s);
+  const APP_VERSION = "0.2";
+  const TABLET = !!window.NLCUE_TABLET;
+  if (TABLET) {
+    document.querySelector(".brand h1").insertAdjacentHTML("beforeend", " <small>for Tablets</small>");
+    document.querySelectorAll("#aboutDlg .about-id h3").forEach((h) => (h.textContent = "NL Cue for Tablets"));
+  }
+  // iPad: play through the speaker even when the silent switch is on.
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  document.querySelectorAll(".appver").forEach((el) => (el.textContent = APP_VERSION));
+  const dbToGain = (db) => (db <= -60 ? 0 : Math.pow(10, db / 20));
+  const fmtDb = (db) => (db <= -60 ? "−∞ dB" : (db > 0 ? "+" : db < 0 ? "−" : "") + Math.abs(db).toFixed(1) + " dB");
+  const fmt = (s, tenths = true) => {
+    if (!isFinite(s) || s < 0) s = 0;
+    const m = Math.floor(s / 60), sec = s - m * 60;
+    const ss = tenths ? sec.toFixed(1).padStart(4, "0") : String(Math.floor(sec)).padStart(2, "0");
+    return String(m).padStart(2, "0") + ":" + (tenths && ss === "60.0" ? "59.9" : ss);
+  };
+  const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  const COLORS = ["", "#E5484D", "#F2913A", "#F2D03A", "#1FB866", "#2BB5C8", "#2F6BFF", "#8B5CF6", "#E055A8"];
+  const COLOR_NAMES = ["No colour", "Red", "Orange", "Yellow", "Green", "Teal", "Blue", "Purple", "Pink"];
+  const DEFAULTS = { loop: false, vol: 0, fadeIn: 0, fadeOut: 0, example: false, type: "", size: 0, over: false, cont: "", contWait: 0, xfade: 0, hotkey: "", tin: 0, tout: 0, color: "", note: "" };
+  const META_KEYS = ["id", "name", ...Object.keys(DEFAULTS)];
+  const metaOf = (c) => { const o = {}; META_KEYS.forEach((k) => (o[k] = c[k])); return o; };
+  const norm = (c) => { for (const k in DEFAULTS) if (c[k] === undefined || c[k] === null) c[k] = DEFAULTS[k]; return c; };
+  const RESERVED = new Set([" ", "P", "L"]);
+
+  let cues = [];
+  let sel = 0;
+  let picked = new Set();
+  let anchor = 0;
+  let touchSel = false; // touch selection mode, started by press-and-hold
+  let currentId = null;
+  let masterDb = 0;
+  let wakeLock = null;
+  let locked = false;
+  let outputId = "";
+  let hotkeyCapture = null;
+  let waveDrag = null;
+  let project = { id: null, name: "Untitled show", savedAt: 0, dirty: false };
+  let downloads = null;
+  const pendingConts = new Map(); // cue id -> { t, due }
+
+  /* ---------- Web Audio graph: cue gain -> master gain -> output, with L/R analysers ---------- */
+  let ac = null, masterGain = null, anL = null, anR = null;
+  function ensureAC() {
+    if (ac) return ac;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      ac = new AC({ latencyHint: "playback" });
+      masterGain = ac.createGain();
+      masterGain.channelCount = 2; masterGain.channelCountMode = "explicit"; masterGain.channelInterpretation = "speakers";
+      masterGain.gain.value = dbToGain(masterDb);
+      masterGain.connect(ac.destination);
+      const split = ac.createChannelSplitter(2);
+      masterGain.connect(split);
+      anL = ac.createAnalyser(); anR = ac.createAnalyser();
+      anL.fftSize = anR.fftSize = 1024;
+      split.connect(anL, 0); split.connect(anR, 1);
+      $("#meter").classList.remove("off");
+      if (outputId && ac.setSinkId) ac.setSinkId(outputId).catch(() => { outputId = ""; $("#outSel").value = ""; });
+    } catch (e) { ac = null; }
+    return ac;
+  }
+  function resumeAC() { const a = ensureAC(); if (a && a.state !== "running") a.resume().catch(() => {}); }
+  function wire(c) {
+    if (c.wired || !ensureAC()) return;
+    try {
+      c.src = ac.createMediaElementSource(c.audio);
+      c.gain = ac.createGain();
+      c.src.connect(c.gain); c.gain.connect(masterGain);
+      c.audio.volume = 1;
+      c.wired = true;
+    } catch (e) {}
+  }
+
+  /* ---------- Storage (IndexedDB, best effort) ---------- */
+  const store = {
+    db: null,
+    async open() {
+      this.db = await new Promise((res, rej) => {
+        const r = indexedDB.open("nlcue", 2);
+        r.onupgradeneeded = () => {
+          const d = r.result;
+          ["files", "meta", "projects", "pfiles"].forEach((n) => { if (!d.objectStoreNames.contains(n)) d.createObjectStore(n); });
+        };
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+    },
+    run(names, mode, fn) {
+      if (!this.db) return Promise.reject(new Error("no-db"));
+      return new Promise((res, rej) => {
+        try {
+          const t = this.db.transaction(names, mode);
+          const out = fn(t);
+          t.oncomplete = () => res(out && "result" in out ? out.result : out);
+          t.onerror = () => rej(t.error);
+          t.onabort = () => rej(t.error);
+        } catch (e) { rej(e); }
+      });
+    },
+    tx(name, mode, fn) {
+      if (!this.db) return Promise.resolve(null);
+      return this.run([name], mode, (t) => fn(t.objectStore(name)));
+    },
+    getMeta() { return this.tx("meta", "readonly", (s) => s.get("list")); },
+    setMeta(v) { return this.tx("meta", "readwrite", (s) => s.put(v, "list")); },
+    getFile(id) { return this.tx("files", "readonly", (s) => s.get(id)); },
+    putFile(id, blob) { return this.tx("files", "readwrite", (s) => s.put(blob, id)); },
+    delFile(id) { return this.tx("files", "readwrite", (s) => s.delete(id)); },
+    clearFiles() { return this.tx("files", "readwrite", (s) => s.clear()); },
+    listProjects() { return this.tx("projects", "readonly", (s) => s.getAll()); },
+    getProject(id) { return this.tx("projects", "readonly", (s) => s.get(id)); },
+    getPFile(pid, cid) { return this.tx("pfiles", "readonly", (s) => s.get(pid + "/" + cid)); },
+    saveProject(rec, items) {
+      return this.run(["projects", "pfiles"], "readwrite", (t) => {
+        const pf = t.objectStore("pfiles");
+        pf.delete(IDBKeyRange.bound(rec.id + "/", rec.id + "/￿"));
+        items.forEach(({ id, blob }) => pf.put(blob, rec.id + "/" + id));
+        t.objectStore("projects").put(rec, rec.id);
+      });
+    },
+    deleteProject(id) {
+      return this.run(["projects", "pfiles"], "readwrite", (t) => {
+        t.objectStore("pfiles").delete(IDBKeyRange.bound(id + "/", id + "/￿"));
+        t.objectStore("projects").delete(id);
+      });
+    },
+  };
+  let saveTimer = null;
+  function saveMeta(markDirty = true) {
+    if (markDirty) project.dirty = true;
+    renderProject();
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(writeMeta, 250);
+  }
+  function writeMeta() {
+    clearTimeout(saveTimer);
+    return store.setMeta({ list: cues.map(metaOf), masterDb, project, locked, outputId }).catch(storeFailed);
+  }
+  function storeFailed() {
+    $("#storeNote").textContent = "This browser isn't keeping your cues or projects. Use Save file to keep a copy.";
+  }
+
+  let toastTimer = null;
+  function toast(msg, isErr) {
+    const t = $("#toast");
+    t.textContent = msg; t.className = "toast" + (isErr ? " err" : ""); t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 3600);
+  }
+
+  /* ---------- Example audio (generated WAVs) ---------- */
+  function wav(seconds, fn, sr = 22050) {
+    const n = Math.floor(seconds * sr);
+    const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt ");
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, "data"); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, clamp(fn(i / sr), -1, 1) * 32767, true);
+    return new Blob([buf], { type: "audio/wav" });
+  }
+  function examples() {
+    const chime = wav(4, (t) => {
+      let s = 0;
+      [[0, 523.25], [0.45, 659.25], [0.9, 783.99], [1.35, 1046.5]].forEach(([t0, f]) => {
+        if (t >= t0) { const d = t - t0; s += Math.exp(-2.6 * d) * (Math.sin(2 * Math.PI * f * d) + 0.3 * Math.sin(4 * Math.PI * f * d)) * 0.22; }
+      });
+      return s;
+    });
+    let b = 0;
+    const room = wav(8, (t) => {
+      b = (b + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+      const edge = Math.min(1, t / 0.05, (8 - t) / 0.05);
+      return b * 3.2 * edge * (0.75 + 0.25 * Math.sin(t * 1.3));
+    });
+    const beeps = wav(5, (t) => {
+      const sec = Math.floor(t), d = t - sec;
+      if (sec < 4 && d < 0.15) return Math.sin(2 * Math.PI * 1000 * d) * 0.35 * Math.min(1, (0.15 - d) / 0.01);
+      if (sec === 4 && d < 0.6) return Math.sin(2 * Math.PI * 1500 * d) * 0.35 * Math.min(1, (0.6 - d) / 0.02);
+      return 0;
+    });
+    return [
+      { name: "Walk-in chime", blob: chime, fadeOut: 1, cont: "next", contWait: 0, color: "#2F6BFF", note: "Doors open. Rolls straight into the room tone." },
+      { name: "Room tone bed", blob: room, loop: true, vol: -6, fadeOut: 3, xfade: 1.5, color: "#1FB866", note: "Loops until the next cue." },
+      { name: "Countdown beeps", blob: beeps, vol: -3, over: true, hotkey: "1", color: "#E5484D", note: "Hotkey 1. Plays over the bed." },
+    ].map((c) => norm({ ...c, id: uid(), example: true, type: "WAV", size: c.blob.size }));
+  }
+
+  /* ---------- Cue model ---------- */
+  const effEnd = (c) => (isFinite(c.duration) ? (c.tout > 0 ? Math.min(c.tout, c.duration) : c.duration) : NaN);
+  const effDur = (c) => { const e = effEnd(c); return isFinite(e) ? Math.max(0, e - c.tin) : NaN; };
+  const nativeLoop = (c) => c.loop && !(c.tin > 0) && !(c.tout > 0);
+  const isActive = (c) => c.state !== "idle";
+
+  function attach(cue) {
+    norm(cue);
+    cue.url = URL.createObjectURL(cue.blob);
+    const a = new Audio();
+    a.preload = "auto";
+    a.src = cue.url;
+    a.load();
+    cue.audio = a; cue.state = "idle"; cue.g = 0; cue.fade = null; cue.loops = 0; cue.duration = NaN; cue.error = null;
+    cue.lastT = 0; cue.contFired = false; cue.startedAt = 0;
+    a.addEventListener("loadedmetadata", () => {
+      cue.duration = a.duration;
+      if (cue.tin >= a.duration) cue.tin = 0;
+      renderList(); if (!waveDrag) renderInspector();
+    });
+    a.addEventListener("durationchange", () => { cue.duration = a.duration; });
+    a.addEventListener("error", () => { cue.error = "This browser can't play this file's format."; renderList(); });
+    a.addEventListener("ended", () => onEnded(cue));
+    a.addEventListener("timeupdate", () => {
+      if (nativeLoop(cue) && isActive(cue) && a.currentTime + 0.25 < cue.lastT) cue.loops++;
+      cue.lastT = a.currentTime;
+    });
+    if (!window.AudioContext && !window.webkitAudioContext && outputId && a.setSinkId) a.setSinkId(outputId).catch(() => {});
+    return cue;
+  }
+  function detach(c) {
+    try { c.audio.pause(); if (c.gain) c.gain.disconnect(); c.audio.removeAttribute("src"); c.audio.load(); } catch (e) {}
+    URL.revokeObjectURL(c.url);
+  }
+  function applyVol(c) {
+    if (c.gain) c.gain.gain.value = c.g * dbToGain(c.vol);
+    else if (c.audio) c.audio.volume = clamp(c.g * dbToGain(c.vol) * (ac ? 1 : dbToGain(masterDb)), 0, 1);
+  }
+  function setMaster(db) {
+    masterDb = db;
+    if (masterGain) masterGain.gain.value = dbToGain(db);
+    cues.forEach(applyVol);
+  }
+  function startFade(c, to, dur, done) { c.fade = { from: c.g, to, start: performance.now(), dur: dur * 1000, done }; }
+  function seekTo(c, t) { try { c.audio.currentTime = t; } catch (e) {} c.lastT = t; }
+
+  function clearConts() { pendingConts.forEach((p) => clearTimeout(p.t)); pendingConts.clear(); }
+
+  function play(i) {
+    const cue = cues[i];
+    if (!cue || cue.error) return;
+    resumeAC();
+    wire(cue);
+    if (!cue.over) {
+      clearConts();
+      cues.forEach((c) => { if (c !== cue && isActive(c)) stop(c, false, cue.xfade > 0 ? cue.xfade : undefined); });
+    }
+    const a = cue.audio;
+    a.loop = nativeLoop(cue);
+    cue.fade = null;
+    const fi = cue.xfade > 0 ? cue.xfade : cue.fadeIn;
+    cue.g = fi > 0 ? 0 : 1;
+    applyVol(cue);
+    seekTo(cue, cue.tin);
+    cue.loops = 0; cue.contFired = false;
+    cue.state = "playing";
+    cue.startedAt = performance.now();
+    currentId = cue.id;
+    if (fi > 0) startFade(cue, 1, fi);
+    a.play().catch((e) => {
+      cue.state = "idle";
+      cue.error = e.name === "NotAllowedError" ? "Click the page once, then try again." : "This browser can't play this file's format.";
+      renderList();
+    });
+    if (!wakeLock && navigator.wakeLock) navigator.wakeLock.request("screen").then((l) => { wakeLock = l; l.addEventListener("release", () => { wakeLock = null; }); }).catch(() => {});
+    renderList();
+  }
+  function kill(c) {
+    c.audio.pause();
+    seekTo(c, c.tin);
+    c.state = "idle"; c.fade = null; c.g = 0;
+    applyVol(c);
+    renderList();
+  }
+  function stop(c, hard, dur) {
+    if (!isActive(c)) return;
+    if (hard || c.state === "paused") { kill(c); return; }
+    const d = dur !== undefined ? dur : c.fadeOut;
+    if (d <= 0) { kill(c); return; }
+    c.state = "fading";
+    startFade(c, 0, d, () => kill(c));
+    renderList();
+  }
+  // Natural end of a cue (file end or trim-out point): handles auto-continue.
+  function finish(c) {
+    if (!isActive(c)) return;
+    kill(c);
+    if (c.cont === "next" && !c.contFired) {
+      c.contFired = true;
+      const wait = Math.max(0, c.contWait || 0) * 1000;
+      const t = setTimeout(() => { pendingConts.delete(c.id); continueFrom(c); }, wait);
+      pendingConts.set(c.id, { t, due: performance.now() + wait, from: c });
+      renderList();
+    }
+  }
+  function onEnded(c) {
+    if (!isActive(c)) return;
+    if (c.loop) { seekTo(c, c.tin); c.loops++; c.audio.play().catch(() => {}); return; }
+    finish(c);
+  }
+  function continueFrom(c) {
+    const i = cues.indexOf(c);
+    if (i < 0 || !cues[i + 1]) return;
+    const j = i + 1;
+    play(j);
+    if (sel === j && j < cues.length - 1) select(j + 1);
+  }
+  function stopAll() {
+    clearConts();
+    const active = cues.filter(isActive);
+    const anyFading = active.some((c) => c.state === "fading");
+    active.forEach((c) => stop(c, anyFading));
+    const b = $("#stopAll");
+    b.classList.add("armed"); setTimeout(() => b.classList.remove("armed"), 200);
+    renderList();
+  }
+  function current() {
+    const c = cues.find((x) => x.id === currentId);
+    if (c && isActive(c)) return c;
+    let best = null;
+    cues.forEach((x) => { if (isActive(x) && (!best || x.startedAt > best.startedAt)) best = x; });
+    return best || c || null;
+  }
+  function togglePause() {
+    const c = current();
+    if (!c) return;
+    if (c.state === "playing" || c.state === "fading") {
+      if (c.state === "fading") { kill(c); return; }
+      c.audio.pause(); c.fade = null; c.state = "paused";
+    } else if (c.state === "paused") { resumeAC(); c.audio.play().catch(() => {}); c.state = "playing"; c.g = 1; applyVol(c); }
+    renderList();
+  }
+  function restart() {
+    const c = current();
+    if (!c || !isActive(c)) return;
+    seekTo(c, c.tin);
+    c.loops = 0; c.contFired = false;
+    if (c.state === "paused") { c.audio.play().catch(() => {}); c.state = "playing"; }
+    renderList();
+  }
+  function goStandby() {
+    if (!cues.length) return;
+    play(sel);
+    if (sel < cues.length - 1) select(sel + 1);
+  }
+
+  /* ---------- Engine: fades, trim points, loops, crossfaded auto-continue ---------- */
+  function engine() {
+    const now = performance.now();
+    for (const c of cues) {
+      if (c.fade) {
+        const t = Math.min(1, (now - c.fade.start) / c.fade.dur);
+        c.g = c.fade.from + (c.fade.to - c.fade.from) * t;
+        applyVol(c);
+        if (t >= 1) { const d = c.fade.done; c.fade = null; if (d) d(); }
+      }
+      if (c.state !== "playing" && c.state !== "fading") continue;
+      const end = effEnd(c), ct = c.audio.currentTime;
+      if (!isFinite(end)) continue;
+      if (c.loop && !nativeLoop(c) && ct >= end - 0.02) { seekTo(c, c.tin); c.loops++; continue; }
+      if (!c.loop && c.tout > 0 && ct >= end) { finish(c); continue; }
+      if (!c.loop && c.state === "playing" && c.cont === "next" && !c.contFired) {
+        const next = cues[cues.indexOf(c) + 1];
+        if (next && next.xfade > 0 && end - ct <= next.xfade) { c.contFired = true; continueFrom(c); }
+      }
+    }
+  }
+  setInterval(engine, 15);
+
+  /* ---------- Selection ---------- */
+  function select(i) {
+    if (!cues.length) return;
+    sel = clamp(i, 0, cues.length - 1);
+    anchor = sel;
+    touchSel = false;
+    picked = new Set([cues[sel].id]);
+    hotkeyCapture = null;
+    renderList(); renderInspector();
+    const row = document.querySelector('.cue[data-i="' + sel + '"]');
+    if (row) row.scrollIntoView({ block: "nearest" });
+  }
+  function clickRow(i, e) {
+    const id = cues[i].id;
+    if (e.shiftKey) {
+      const [a, b] = [Math.min(anchor, i), Math.max(anchor, i)];
+      picked = new Set(cues.slice(a, b + 1).map((c) => c.id));
+      sel = i;
+    } else if (e.ctrlKey || e.metaKey) {
+      if (picked.has(id) && picked.size > 1) picked.delete(id); else picked.add(id);
+      sel = i; anchor = i;
+    } else { select(i); return; }
+    hotkeyCapture = null;
+    renderList(); renderInspector();
+  }
+  function selectAll() {
+    if (!cues.length) return;
+    picked = new Set(cues.map((c) => c.id));
+    renderList(); renderInspector();
+  }
+  function pickedIndices() {
+    const idx = cues.map((c, i) => (picked.has(c.id) ? i : -1)).filter((i) => i >= 0);
+    return idx.length ? idx : (cues[sel] ? [sel] : []);
+  }
+
+  /* ---------- Adding / removing ---------- */
+  const MIME = { mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg", opus: "audio/ogg", flac: "audio/flac", aif: "audio/aiff", aiff: "audio/aiff", webm: "audio/webm", mp4: "video/mp4", caf: "audio/x-caf", wma: "audio/x-ms-wma" };
+  async function addFiles(files) {
+    if (locked) { toast("Show mode is on. Turn it off to add cues.", true); return; }
+    const all = [...files];
+    const zip = all.find((f) => /\.zip$/i.test(f.name));
+    if (zip) { requestImport(zip); return; }
+    const list = all.filter((f) => f.type.startsWith("audio/") || f.type.startsWith("video/") || /\.(aif|aiff|flac|opus|m4a|caf|wav|mp3|ogg|oga|aac|wma|webm|mp4)$/i.test(f.name));
+    if (!list.length) return;
+    const wasEmpty = !cues.length;
+    for (const f of list) {
+      const ext = (f.name.split(".").pop() || "").toUpperCase();
+      const cue = attach({ id: uid(), name: f.name.replace(/\.[^.]+$/, ""), blob: f, type: ext, size: f.size });
+      cues.push(cue);
+      store.putFile(cue.id, f).catch(storeFailed);
+    }
+    if (wasEmpty) { sel = 0; picked = new Set([cues[0].id]); }
+    saveMeta(); renderList(); renderInspector();
+  }
+  const undoStack = [];
+  function removeCues(indices) {
+    if (locked) return;
+    indices = [...new Set(indices)].filter((i) => cues[i]).sort((a, b) => a - b);
+    if (!indices.length) return;
+    const batch = indices.map((i) => ({ index: i, data: { ...metaOf(cues[i]), blob: cues[i].blob } }));
+    for (let k = indices.length - 1; k >= 0; k--) {
+      const c = cues[indices[k]];
+      kill(c); detach(c);
+      if (pendingConts.has(c.id)) { clearTimeout(pendingConts.get(c.id).t); pendingConts.delete(c.id); }
+      if (currentId === c.id) currentId = null;
+      cues.splice(indices[k], 1);
+      store.delFile(c.id).catch(() => {});
+    }
+    undoStack.push(batch);
+    if (undoStack.length > 30) undoStack.shift();
+    sel = Math.min(indices[0], Math.max(0, cues.length - 1));
+    anchor = sel;
+    picked = cues[sel] ? new Set([cues[sel].id]) : new Set();
+    touchSel = false;
+    saveMeta(); renderList(); renderInspector();
+    if (batch.length > 1) toast("Removed " + batch.length + " cues. Undo brings them back.");
+  }
+  function undoRemove() {
+    if (locked) return;
+    const batch = undoStack.pop();
+    if (!batch) return;
+    picked = new Set();
+    batch.forEach((u) => {
+      const cue = attach({ ...u.data });
+      const i = Math.min(u.index, cues.length);
+      cues.splice(i, 0, cue);
+      store.putFile(cue.id, cue.blob).catch(storeFailed);
+      picked.add(cue.id);
+    });
+    sel = Math.min(batch[0].index, cues.length - 1);
+    anchor = sel;
+    saveMeta(); renderList(); renderInspector();
+  }
+  function move(i, d) {
+    if (locked) return;
+    const j = i + d;
+    if (j < 0 || j >= cues.length) return;
+    [cues[i], cues[j]] = [cues[j], cues[i]];
+    sel = j; anchor = j; picked = new Set([cues[j].id]);
+    saveMeta(); renderList(); renderInspector();
+  }
+
+  /* ---------- Waveforms ---------- */
+  let peakChain = Promise.resolve();
+  function wantPeaks(c) {
+    if (!c || c.peaksState) return;
+    c.peaksState = "pending";
+    peakChain = peakChain.then(() => decodePeaks(c)).catch(() => {});
+  }
+  async function decodePeaks(c) {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OAC || c.size > 250 * 1048576) { c.peaksState = "fail"; return; }
+    try {
+      const buf = await c.blob.arrayBuffer();
+      const ab = await new OAC(1, 2, 44100).decodeAudioData(buf);
+      const N = 1200, len = ab.length, step = len / N;
+      const stride = Math.max(1, Math.floor(step / 300));
+      const peaks = new Float32Array(N);
+      for (let ch = 0; ch < ab.numberOfChannels; ch++) {
+        const d = ab.getChannelData(ch);
+        for (let i = 0; i < N; i++) {
+          let m = peaks[i];
+          const s = Math.floor(i * step), e = Math.min(len, Math.floor((i + 1) * step));
+          for (let k = s; k < e; k += stride) { const v = Math.abs(d[k]); if (v > m) m = v; }
+          peaks[i] = m;
+        }
+      }
+      c.peaks = peaks; c.peaksDur = ab.duration; c.peaksState = "ok";
+    } catch (e) { c.peaksState = "fail"; }
+  }
+  let C = null;
+  function colors() {
+    if (C) return C;
+    const cs = getComputedStyle(document.documentElement);
+    const g = (n) => cs.getPropertyValue(n).trim();
+    C = { go: g("--go"), soft: g("--accent-soft"), accent: g("--accent"), line: g("--line"), muted: g("--muted"), standby: g("--standby"), fg: g("--fg"), font: g("--font-ui") };
+    return C;
+  }
+  function drawWave(cv, c, opts) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    const W = Math.round(w * dpr), H = Math.round(h * dpr);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const x = cv.getContext("2d");
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.clearRect(0, 0, w, h);
+    if (!c) return;
+    const k = colors();
+    const D = isFinite(c.duration) ? c.duration : c.peaksDur || NaN;
+    const end = isFinite(effEnd(c)) ? effEnd(c) : D;
+    const prog = opts.prog;
+    const progColor = opts.state === "paused" ? k.standby : opts.state === "fading" ? k.accent : k.go;
+    if (c.peaks && isFinite(D) && D > 0) {
+      const N = c.peaks.length, mid = h / 2;
+      for (let px = 0; px < w; px += 2) {
+        const v = Math.pow(c.peaks[Math.min(N - 1, Math.floor((px / w) * N))], 0.7);
+        const bh = Math.max(1, v * (h - 8));
+        const t = (px / w) * D;
+        x.fillStyle = t < c.tin || t > end ? k.line : prog != null && t <= prog ? progColor : k.soft;
+        x.globalAlpha = t < c.tin || t > end ? 0.9 : prog != null && t <= prog ? 1 : 0.55;
+        x.fillRect(px, mid - bh / 2, 1.5, bh);
+      }
+      x.globalAlpha = 1;
+    } else {
+      wantPeaks(c);
+      if (prog != null && isFinite(D) && D > 0) { x.fillStyle = progColor; x.globalAlpha = 0.35; x.fillRect(0, 0, (prog / D) * w, h); x.globalAlpha = 1; }
+      x.fillStyle = k.muted; x.font = "12px " + k.font; x.textAlign = "center"; x.textBaseline = "middle";
+      x.fillText(c.peaksState === "fail" ? "No waveform for this file" : "Reading waveform…", w / 2, h / 2);
+    }
+    if (!isFinite(D) || D <= 0) return;
+    if (opts.handles) {
+      x.fillStyle = "rgba(6,13,30,0.45)";
+      x.fillRect(0, 0, (c.tin / D) * w, h);
+      x.fillRect((end / D) * w, 0, w - (end / D) * w, h);
+      [c.tin, end].forEach((t, n) => {
+        const hx = clamp((t / D) * w, 1, w - 1);
+        x.fillStyle = k.standby;
+        x.fillRect(hx - 1, 0, 2, h);
+        x.fillRect(n === 0 ? hx : hx - 9, 0, 9, 14);
+      });
+    }
+    if (prog != null) { x.fillStyle = k.fg; x.fillRect(clamp((prog / D) * w, 0, w - 2), 0, 2, h); }
+  }
+
+  /* ---------- Rendering ---------- */
+  const playIcon = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1 L11 6 L2 11 Z"/></svg>';
+  function renderList() {
+    const ul = $("#cues");
+    $("#empty").hidden = cues.length > 0;
+    ul.innerHTML = cues.map((c, i) => {
+      const waiting = pendingConts.has(cues[i - 1] && cues[i - 1].id) && !isActive(c);
+      const cls = ["cue", waiting ? "waiting" : c.state, i === sel ? "sel" : "", picked.has(c.id) ? "picked" : "", isActive(c) ? "active" : ""].join(" ");
+      const tags = (c.hotkey ? "<kbd>" + esc(c.hotkey) + "</kbd>" : "") +
+        (c.over ? '<span class="tag" title="Plays over other cues">Over</span>' : "") +
+        (c.xfade > 0 ? '<span class="tag" title="Crossfade in">XF ' + c.xfade + "s</span>" : "") +
+        (c.cont === "next" ? '<span class="tag" title="Plays the next cue when it ends">Auto ▸</span>' : "") +
+        (c.example ? '<span class="tag ex">Example</span>' : "");
+      return '<li class="' + cls + '" data-i="' + i + '" aria-selected="' + picked.has(c.id) + '">' +
+        '<span class="num' + (c.color ? " col" : "") + '"' + (c.color ? ' style="background:' + esc(c.color) + '"' : "") + ">" + (i + 1) + "</span>" +
+        '<span class="dot"></span>' +
+        '<span class="name"><span class="nl"><span class="nm">' + esc(c.name) + "</span>" + tags + "</span>" +
+        (c.note ? '<span class="note">' + esc(c.note) + "</span>" : "") +
+        (c.error ? '<span class="err">' + esc(c.error) + "</span>" : "") + "</span>" +
+        '<button class="loop-btn' + (c.loop ? " on" : "") + '" data-loop="' + i + '" aria-pressed="' + c.loop + '" title="Loop this cue"' + (locked ? " disabled" : "") + ">LOOP</button>" +
+        '<span class="time" data-time="' + i + '">' + fmt(effDur(c), false) + "</span>" +
+        '<button class="play-btn" data-play="' + i + '" title="Play this cue now" aria-label="Play ' + esc(c.name) + '">' + playIcon + "</button>" +
+        '<span class="mini" data-mini="' + i + '"></span>' +
+        "</li>";
+    }).join("");
+    const next = cues[sel];
+    $("#standby").innerHTML = next ? "Standby: <b>" + (sel + 1) + "</b> · " + esc(next.name) : "Standby: —";
+    const sb = $("#sbNote");
+    sb.hidden = !(next && next.note); sb.textContent = next ? next.note : "";
+    $("#go").disabled = !cues.length;
+    $("#selAll").disabled = !cues.length || picked.size === cues.length;
+  }
+
+  function swatchesHTML(active) {
+    return '<div class="swatches" role="group" aria-label="Cue colour">' + COLORS.map((col, n) =>
+      '<button type="button" class="sw' + (col ? "" : " none") + (col === active ? " on" : "") + '" data-col="' + col + '" title="' + COLOR_NAMES[n] + '" aria-label="' + COLOR_NAMES[n] + '"' + (col ? ' style="background:' + col + '"' : "") + "></button>").join("") + "</div>";
+  }
+
+  function renderInspector() {
+    const box = $("#inspBody");
+    const c = cues[sel];
+    const undoLabel = "Undo remove" + (undoStack.length ? " (" + undoStack.length + ")" : "");
+    const undoBtn = '<button type="button" class="btn" id="iUndo"' + (undoStack.length ? "" : " disabled") + ' title="Bring back the last removed cues (Ctrl/Cmd+Z)">' + undoLabel + "</button>";
+    const fsOpen = '<fieldset class="ifs" id="iFs"' + (locked ? " disabled" : "") + ">";
+    const n = picked.size;
+    if (!c) {
+      box.innerHTML = fsOpen + '<p style="color:var(--muted);margin:0">Select a cue to change its name, level, fades and loop.</p>' +
+        '<div class="row-btns">' + undoBtn + "</div></fieldset>";
+      $("#iUndo").addEventListener("click", undoRemove);
+      return;
+    }
+    if (n > 1) {
+      const chosen = pickedIndices().map((i) => cues[i]);
+      const total = chosen.reduce((t, x) => t + (isFinite(effDur(x)) ? effDur(x) : 0), 0);
+      box.innerHTML = fsOpen +
+        '<p style="margin:0;font-size:18px;font-weight:600">' + n + (n === cues.length ? " cues selected (all)" : " cues selected") + "</p>" +
+        '<dl class="meta"><dt>Total length</dt><dd>' + fmt(total) + "</dd>" +
+        "<dt>Looping</dt><dd>" + chosen.filter((x) => x.loop).length + " of " + n + "</dd></dl>" +
+        '<div class="field"><span class="lab">Colour</span>' + swatchesHTML(null) + "</div>" +
+        '<div class="row-btns"><button type="button" class="btn" id="mLoopOn">Loop on</button><button type="button" class="btn" id="mLoopOff">Loop off</button>' +
+        '<button type="button" class="btn" id="mNone">Select none</button></div>' +
+        '<div class="row-btns"><button type="button" class="btn danger" id="iDel">Remove ' + n + " cues</button>" + undoBtn + "</div></fieldset>";
+      box.querySelectorAll("[data-col]").forEach((b) => b.addEventListener("click", () => {
+        chosen.forEach((x) => (x.color = b.dataset.col)); saveMeta(); renderList();
+      }));
+      $("#mLoopOn").addEventListener("click", () => setLoopMany(true));
+      $("#mLoopOff").addEventListener("click", () => setLoopMany(false));
+      $("#mNone").addEventListener("click", () => select(sel));
+      $("#iDel").addEventListener("click", () => removeCues(pickedIndices()));
+      $("#iUndo").addEventListener("click", undoRemove);
+      return;
+    }
+    const D = c.duration;
+    box.innerHTML = fsOpen +
+      '<div class="field"><label for="iName">Name</label><input id="iName" type="text" value="' + esc(c.name) + '"></div>' +
+      '<div class="field"><span class="lab">Colour</span>' + swatchesHTML(c.color) + "</div>" +
+      '<div class="field"><label for="iNote">Note</label><textarea id="iNote" rows="2" placeholder="e.g. On MC\'s cue: \'please welcome\'">' + esc(c.note) + "</textarea></div>" +
+      '<div class="field"><label for="iVol">Level <output id="iVolOut">' + fmtDb(c.vol) + '</output></label><input id="iVol" type="range" min="-60" max="0" step="0.5" value="' + c.vol + '"></div>' +
+      '<div class="two">' +
+      '<div class="field"><label for="iIn">Fade in (s)</label><input id="iIn" type="number" min="0" max="60" step="0.5" value="' + c.fadeIn + '"></div>' +
+      '<div class="field"><label for="iOut">Fade out (s)</label><input id="iOut" type="number" min="0" max="60" step="0.5" value="' + c.fadeOut + '"></div>' +
+      "</div>" +
+      '<div class="two">' +
+      '<div class="field"><label for="iXf">Crossfade (s)</label><input id="iXf" type="number" min="0" max="30" step="0.5" value="' + c.xfade + '"></div>' +
+      '<div class="field"><label for="iHk">Hotkey</label><button type="button" id="iHk" class="btn hkbtn' + (hotkeyCapture === c.id ? " cap" : "") + '">' +
+      (hotkeyCapture === c.id ? "Press a key…" : c.hotkey ? esc(c.hotkey) + " · change" : "Set hotkey") + "</button></div>" +
+      "</div>" +
+      '<p class="hint" style="margin:-6px 0 0">Crossfade: when this cue starts, other cues fade out over this time while it fades in. Hotkey: Delete clears, Esc cancels.</p>' +
+      '<div class="field"><span class="lab">Trim <span class="mono" style="text-transform:none;letter-spacing:0;color:var(--fg)" id="iTrimLen">' + (isFinite(effDur(c)) ? fmt(effDur(c)) + " used" : "") + "</span></span>" +
+      '<div class="iwave" id="iWaveBox" title="Drag the yellow markers to set the start and end"><canvas id="iWave"></canvas></div></div>' +
+      '<div class="two">' +
+      '<div class="field"><label for="iTin">Start at (s)</label><input id="iTin" type="number" min="0" step="0.1" value="' + +c.tin.toFixed(2) + '"></div>' +
+      '<div class="field"><label for="iTout">End at (s)</label><input id="iTout" type="number" min="0" step="0.1" value="' + (c.tout > 0 ? +c.tout.toFixed(2) : "") + '" placeholder="' + (isFinite(D) ? D.toFixed(1) + " (end)" : "end") + '"></div>' +
+      "</div>" +
+      '<label class="check" for="iLoop"><input id="iLoop" type="checkbox"' + (c.loop ? " checked" : "") + "> Loop until stopped</label>" +
+      '<label class="check" for="iOver"><input id="iOver" type="checkbox"' + (c.over ? " checked" : "") + "> Play over other cues (don't stop them)</label>" +
+      '<div class="two">' +
+      '<div class="field"><label for="iCont">When it ends</label><select id="iCont"><option value="">Do nothing</option><option value="next"' + (c.cont === "next" ? " selected" : "") + ">Play next cue</option></select></div>" +
+      '<div class="field"><label for="iWait">Wait (s)</label><input id="iWait" type="number" min="0" max="600" step="0.5" value="' + c.contWait + '"' + (c.cont === "next" ? "" : " disabled") + "></div>" +
+      "</div>" +
+      (c.cont === "next" && c.loop ? '<p class="hint" style="margin:-6px 0 0">This cue loops, so it never ends on its own and the next cue won\'t start automatically.</p>' : "") +
+      '<dl class="meta">' +
+      "<dt>Cue</dt><dd>" + (sel + 1) + " of " + cues.length + "</dd>" +
+      "<dt>File length</dt><dd>" + (isFinite(D) ? fmt(D) : "—") + "</dd>" +
+      "<dt>Format</dt><dd>" + esc(c.type || "—") + "</dd>" +
+      "<dt>Size</dt><dd>" + (c.size / 1048576).toFixed(2) + " MB</dd>" +
+      "</dl>" +
+      '<div class="row-btns">' +
+      '<button type="button" class="btn" id="iUp"' + (sel === 0 ? " disabled" : "") + ">Move up</button>" +
+      '<button type="button" class="btn" id="iDown"' + (sel === cues.length - 1 ? " disabled" : "") + ">Move down</button>" +
+      "</div>" +
+      '<div class="row-btns"><button type="button" class="btn danger" id="iDel">Remove</button>' + undoBtn + "</div></fieldset>";
+
+    const num = (v, lo, hi) => clamp(+v || 0, lo, hi);
+    $("#iName").addEventListener("input", (e) => { c.name = e.target.value || "Untitled"; saveMeta(); updateRowName(); });
+    $("#iNote").addEventListener("input", (e) => { c.note = e.target.value; saveMeta(); updateRowName(); });
+    box.querySelectorAll("[data-col]").forEach((b) => b.addEventListener("click", () => {
+      c.color = b.dataset.col; saveMeta(); renderList();
+      box.querySelectorAll("[data-col]").forEach((x) => x.classList.toggle("on", x === b));
+    }));
+    $("#iVol").addEventListener("input", (e) => { c.vol = +e.target.value; $("#iVolOut").textContent = fmtDb(c.vol); applyVol(c); saveMeta(); });
+    $("#iIn").addEventListener("change", (e) => { c.fadeIn = num(e.target.value, 0, 60); saveMeta(); });
+    $("#iOut").addEventListener("change", (e) => { c.fadeOut = num(e.target.value, 0, 60); saveMeta(); });
+    $("#iXf").addEventListener("change", (e) => { c.xfade = num(e.target.value, 0, 30); saveMeta(); renderList(); });
+    $("#iHk").addEventListener("click", () => { hotkeyCapture = hotkeyCapture === c.id ? null : c.id; renderInspector(); });
+    $("#iTin").addEventListener("change", (e) => { setTrim(c, num(e.target.value, 0, 1e6), c.tout); renderInspector(); });
+    $("#iTout").addEventListener("change", (e) => { setTrim(c, c.tin, e.target.value === "" ? 0 : num(e.target.value, 0, 1e6)); renderInspector(); });
+    $("#iLoop").addEventListener("change", (e) => { setLoop(sel, e.target.checked); renderInspector(); });
+    $("#iOver").addEventListener("change", (e) => { c.over = e.target.checked; saveMeta(); renderList(); });
+    $("#iCont").addEventListener("change", (e) => { c.cont = e.target.value; saveMeta(); renderList(); renderInspector(); });
+    $("#iWait").addEventListener("change", (e) => { c.contWait = num(e.target.value, 0, 600); saveMeta(); });
+    $("#iUp").addEventListener("click", () => move(sel, -1));
+    $("#iDown").addEventListener("click", () => move(sel, 1));
+    $("#iDel").addEventListener("click", () => removeCues([sel]));
+    $("#iUndo").addEventListener("click", undoRemove);
+
+    const wb = $("#iWaveBox");
+    const timeAt = (e) => { const r = wb.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) * c.duration; };
+    wb.addEventListener("pointerdown", (e) => {
+      if (locked || !isFinite(c.duration)) return;
+      const t = timeAt(e), end = effEnd(c);
+      waveDrag = { cue: c, which: Math.abs(t - c.tin) <= Math.abs(t - end) ? "in" : "out" };
+      wb.setPointerCapture(e.pointerId);
+      dragTo(e);
+    });
+    const dragTo = (e) => {
+      if (!waveDrag) return;
+      const t = timeAt(e);
+      if (waveDrag.which === "in") setTrim(c, t, c.tout, true);
+      else setTrim(c, c.tin, t >= c.duration - 0.05 ? 0 : t, true);
+      $("#iTin").value = +c.tin.toFixed(2);
+      $("#iTout").value = c.tout > 0 ? +c.tout.toFixed(2) : "";
+      $("#iTrimLen").textContent = fmt(effDur(c)) + " used";
+    };
+    wb.addEventListener("pointermove", (e) => { if (wb.hasPointerCapture(e.pointerId)) dragTo(e); });
+    const endDrag = () => { if (waveDrag) { waveDrag = null; saveMeta(); renderList(); } };
+    wb.addEventListener("pointerup", endDrag);
+    wb.addEventListener("pointercancel", endDrag);
+  }
+  function setTrim(c, tin, tout, quiet) {
+    const D = isFinite(c.duration) ? c.duration : Infinity;
+    tin = clamp(tin, 0, Math.max(0, D - 0.1));
+    if (tout > 0) { tout = Math.min(tout, D); if (tout <= tin + 0.1) tout = Math.min(D, tin + 0.1); if (tout >= D - 0.01) tout = 0; }
+    c.tin = tin; c.tout = tout;
+    c.audio.loop = isActive(c) && nativeLoop(c);
+    if (!quiet) { saveMeta(); renderList(); }
+  }
+  function updateRowName() {
+    const row = document.querySelector('.cue[data-i="' + sel + '"]');
+    const c = cues[sel];
+    if (!c) return;
+    if (row) {
+      row.querySelector(".nm").textContent = c.name;
+      let nt = row.querySelector(".note");
+      if (c.note && !nt) { nt = document.createElement("span"); nt.className = "note"; row.querySelector(".name").appendChild(nt); }
+      if (nt) { nt.textContent = c.note; nt.hidden = !c.note; }
+    }
+    $("#standby").innerHTML = "Standby: <b>" + (sel + 1) + "</b> · " + esc(c.name);
+    $("#sbNote").hidden = !c.note; $("#sbNote").textContent = c.note;
+  }
+  function setLoop(i, on) {
+    const c = cues[i];
+    if (!c || locked) return;
+    c.loop = on;
+    c.audio.loop = isActive(c) && nativeLoop(c);
+    saveMeta(); renderList();
+    if (i === sel) { const box = $("#iLoop"); if (box) box.checked = on; }
+  }
+  function setLoopMany(on) {
+    pickedIndices().forEach((i) => { const c = cues[i]; c.loop = on; c.audio.loop = isActive(c) && nativeLoop(c); });
+    saveMeta(); renderList(); renderInspector();
+  }
+
+  /* ---------- Hotkeys ---------- */
+  function keyName(e) {
+    if (/^F([1-9]|1[0-9]|2[0-4])$/.test(e.key)) return e.key;
+    if (e.key.length === 1 && e.key !== " ") return e.key.toUpperCase();
+    return null;
+  }
+  function assignHotkey(c, k) {
+    if (RESERVED.has(k)) { toast("“" + k + "” is already used by NL Cue. Pick another key.", true); return; }
+    const other = cues.find((x) => x !== c && x.hotkey === k);
+    if (other) { other.hotkey = ""; toast("Moved hotkey " + k + " from “" + other.name + "”."); }
+    c.hotkey = k;
+    hotkeyCapture = null;
+    saveMeta(); renderList(); renderInspector();
+  }
+
+  /* ---------- Show mode ---------- */
+  function setLocked(on) {
+    locked = on;
+    hotkeyCapture = null;
+    document.body.classList.toggle("locked", on);
+    const b = $("#lockBtn");
+    b.classList.toggle("on", on); b.classList.remove("armed"); delete b.dataset.armed;
+    b.textContent = on ? "Show mode on" : "Show mode";
+    $("#lockMsg").hidden = !on;
+    $("#addBtn").hidden = on;
+    $("#projName").readOnly = on;
+    $("#pNew").disabled = on; $("#pOpen").disabled = on;
+    renderList(); renderInspector();
+    writeMeta();
+  }
+
+  /* ---------- Output device ---------- */
+  async function refreshOutputs() {
+    const canSink = !!((window.AudioContext && AudioContext.prototype.setSinkId) || (window.HTMLMediaElement && HTMLMediaElement.prototype.setSinkId));
+    if (!canSink || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    let devs = [];
+    try { devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audiooutput" && d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications"); } catch (e) {}
+    if (!devs.length) return; // the browser isn't sharing the output list with this page
+    const s = $("#outSel");
+    s.innerHTML = '<option value="">System default</option>' + devs.map((d, i) => '<option value="' + esc(d.deviceId) + '">' + esc(d.label || "Output " + (i + 1)) + "</option>").join("");
+    s.value = devs.some((d) => d.deviceId === outputId) ? outputId : "";
+    $("#outWrap").hidden = false;
+  }
+  async function setOutput(id) {
+    try {
+      const a = ensureAC();
+      if (a && a.setSinkId) await a.setSinkId(id);
+      else await Promise.all(cues.map((c) => c.audio.setSinkId ? c.audio.setSinkId(id) : null));
+      outputId = id; writeMeta();
+      toast(id ? "Playing through " + $("#outSel").selectedOptions[0].textContent + "." : "Playing through the system default output.");
+    } catch (e) {
+      $("#outSel").value = outputId;
+      toast("This view can't switch outputs. Choose the output in your computer's sound settings.", true);
+    }
+  }
+
+  /* ---------- Projects ---------- */
+  function renderProject() {
+    const st = $("#projState");
+    const nameIn = $("#projName");
+    if (document.activeElement !== nameIn) nameIn.value = project.name;
+    if (project.dirty) { st.textContent = "Unsaved changes"; st.className = "projstate dirty"; }
+    else if (project.savedAt) {
+      st.textContent = "Saved " + new Date(project.savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); st.className = "projstate";
+    } else { st.textContent = "Not saved yet"; st.className = "projstate new"; }
+  }
+  function guard(btn, fn, label) {
+    if (!project.dirty || !cues.length || btn.dataset.armed) { delete btn.dataset.armed; fn(); return; }
+    const orig = btn.textContent;
+    btn.dataset.armed = "1"; btn.classList.add("armed"); btn.textContent = label || "Discard changes?";
+    setTimeout(() => { if (btn.isConnected && btn.dataset.armed) { delete btn.dataset.armed; btn.classList.remove("armed"); btn.textContent = orig; } }, 3000);
+  }
+  async function replaceShow(newCues, info) {
+    clearConts();
+    cues.forEach((c) => { kill(c); detach(c); });
+    cues = newCues.map(attach);
+    currentId = null; sel = 0; anchor = 0;
+    picked = cues[0] ? new Set([cues[0].id]) : new Set();
+    undoStack.length = 0;
+    setMaster(info.masterDb || 0);
+    project = { id: info.id || null, name: info.name || "Untitled show", savedAt: info.savedAt || 0, dirty: !!info.dirty };
+    $("#master").value = masterDb; $("#masterOut").textContent = fmtDb(masterDb);
+    renderList(); renderInspector(); renderProject();
+    try {
+      await store.clearFiles();
+      for (const c of cues) await store.putFile(c.id, c.blob);
+      await writeMeta();
+    } catch (e) { storeFailed(); }
+  }
+  function newProject() { replaceShow([], { name: "Untitled show" }); toast("New project started."); }
+  async function saveProject() {
+    if (!project.id) project.id = uid();
+    const rec = { id: project.id, name: project.name.trim() || "Untitled show", savedAt: Date.now(), masterDb, list: cues.map(metaOf) };
+    try {
+      await store.saveProject(rec, cues.map((c) => ({ id: c.id, blob: c.blob })));
+      project.savedAt = rec.savedAt; project.dirty = false; project.name = rec.name;
+      renderProject(); writeMeta();
+      toast("Saved “" + rec.name + "” in this browser.");
+    } catch (e) {
+      toast(e && e.name === "QuotaExceededError" ? "Not enough browser storage to save. Use Save file instead." : "Couldn't save in this browser. Use Save file instead.", true);
+    }
+  }
+  async function openProject(id) {
+    try {
+      const rec = await store.getProject(id);
+      if (!rec) { toast("That project is no longer in this browser.", true); return; }
+      const list = [];
+      let missing = 0;
+      for (const m of rec.list) {
+        const blob = await store.getPFile(id, m.id);
+        if (blob) list.push({ ...m, blob }); else missing++;
+      }
+      closeDlg();
+      await replaceShow(list, { id: rec.id, name: rec.name, savedAt: rec.savedAt, masterDb: rec.masterDb });
+      toast(missing ? "Opened “" + rec.name + "”, but " + missing + " audio file(s) were missing." : "Opened “" + rec.name + "”.", !!missing);
+    } catch (e) { toast("Couldn't open that project.", true); }
+  }
+  async function renderProjectList() {
+    const ul = $("#plist");
+    let list = [];
+    try { list = (await store.listProjects()) || []; } catch (e) {}
+    list.sort((a, b) => b.savedAt - a.savedAt);
+    if (!list.length) { ul.innerHTML = '<li><span class="none">No saved projects yet. Press Save to keep the current show here.</span></li>'; return; }
+    ul.innerHTML = list.map((p) => {
+      const d = new Date(p.savedAt);
+      return '<li class="' + (p.id === project.id ? "cur" : "") + '"><div style="min-width:0">' +
+        '<div class="pn">' + esc(p.name) + "</div>" +
+        '<div class="pm">' + p.list.length + " cue" + (p.list.length === 1 ? "" : "s") + " · " +
+        d.toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" }) + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) +
+        (p.id === project.id ? " · open now" : "") + "</div></div>" +
+        '<div class="pb"><button class="btn sm primary" data-open="' + esc(p.id) + '">Open</button>' +
+        '<button class="btn sm danger" data-pdel="' + esc(p.id) + '">Delete</button></div></li>';
+    }).join("");
+  }
+  function openDlg() { if (locked) return; $("#projDlg").hidden = false; renderProjectList(); }
+  function closeDlg() { $("#projDlg").hidden = true; }
+
+  /* ---------- Project files (.zip with nlcue.json + audio) ---------- */
+  const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  async function buildZip(entries) {
+    const enc = new TextEncoder();
+    const now = new Date();
+    const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    const parts = [], central = [];
+    let offset = 0;
+    for (const e of entries) {
+      const name = enc.encode(e.name);
+      const data = e.data instanceof Blob ? new Uint8Array(await e.data.arrayBuffer()) : e.data;
+      const crc = crc32(data), size = data.length;
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint16(10, dosTime, true); h.setUint16(12, dosDate, true); h.setUint32(14, crc, true);
+      h.setUint32(18, size, true); h.setUint32(22, size, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+      parts.push(h.buffer, name, e.data instanceof Blob ? e.data : data);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+      c.setUint16(10, 0, true); c.setUint16(12, dosTime, true); c.setUint16(14, dosDate, true); c.setUint32(16, crc, true);
+      c.setUint32(20, size, true); c.setUint32(24, size, true); c.setUint16(28, name.length, true);
+      c.setUint32(42, offset, true);
+      central.push(c.buffer, name);
+      offset += 30 + name.length + size;
+    }
+    const cdSize = central.reduce((t, p) => t + p.byteLength, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+    end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+    return new Blob([...parts, ...central, end.buffer], { type: "application/zip" });
+  }
+  async function readZip(file) {
+    const tailStart = Math.max(0, file.size - 65557);
+    const tail = new DataView(await file.slice(tailStart).arrayBuffer());
+    let eocd = -1;
+    for (let i = tail.byteLength - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw new Error("not-zip");
+    const count = tail.getUint16(eocd + 10, true), cdSize = tail.getUint32(eocd + 12, true), cdOff = tail.getUint32(eocd + 16, true);
+    const cd = new DataView(await file.slice(cdOff, cdOff + cdSize).arrayBuffer());
+    const dec = new TextDecoder();
+    const out = {};
+    let p = 0;
+    for (let k = 0; k < count; k++) {
+      if (cd.getUint32(p, true) !== 0x02014b50) break;
+      const method = cd.getUint16(p + 10, true), csize = cd.getUint32(p + 20, true);
+      const nl = cd.getUint16(p + 28, true), xl = cd.getUint16(p + 30, true), cl = cd.getUint16(p + 32, true), lo = cd.getUint32(p + 42, true);
+      out[dec.decode(new Uint8Array(cd.buffer, p + 46, nl))] = { method, csize, lo };
+      p += 46 + nl + xl + cl;
+    }
+    async function get(name) {
+      const e = out[name];
+      if (!e) return null;
+      const lh = new DataView(await file.slice(e.lo, e.lo + 30).arrayBuffer());
+      const start = e.lo + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
+      const raw = file.slice(start, start + e.csize);
+      if (e.method === 0) return raw;
+      if (e.method === 8 && typeof DecompressionStream !== "undefined") return new Response(raw.stream().pipeThrough(new DecompressionStream("deflate-raw"))).blob();
+      throw new Error("unsupported");
+    }
+    return { names: Object.keys(out), get };
+  }
+  const safeName = (s) => (s || "Untitled").replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").replace(/\s+/g, " ").trim().slice(0, 80) || "Untitled";
+  async function exportProject() {
+    if (!downloads) { toast("Saving files isn't available in this view.", true); return; }
+    if (!cues.length) { toast("Add some cues before saving a project file.", true); return; }
+    const btn = $("#pExport");
+    btn.disabled = true; btn.textContent = "Preparing…";
+    try {
+      const pad = Math.max(2, String(cues.length).length);
+      const files = cues.map((c, i) => "audio/" + String(i + 1).padStart(pad, "0") + " " + safeName(c.name) + "." + ((c.type || "bin").toLowerCase()));
+      const manifest = {
+        app: "NL Cue", appVersion: APP_VERSION, format: 2, name: project.name, masterDb, savedAt: new Date().toISOString(),
+        cues: cues.map((c, i) => { const m = metaOf(c); delete m.id; delete m.size; delete m.example; m.file = files[i]; return m; }),
+      };
+      const zip = await buildZip([
+        { name: "nlcue.json", data: new TextEncoder().encode(JSON.stringify(manifest, null, 2)) },
+        ...cues.map((c, i) => ({ name: files[i], data: c.blob })),
+      ]);
+      btn.textContent = "Save file";
+      await downloads.save({ filename: safeName(project.name) + ".zip", data: zip });
+      toast("Project file saved.");
+    } catch (e) {
+      const code = e && e.code;
+      if (code === "declined") toast("Project file not saved.");
+      else if (code === "rate_limited") toast("A save is already waiting for your answer.", true);
+      else toast("Couldn't save the project file.", true);
+    } finally { btn.disabled = false; btn.textContent = "Save file"; }
+  }
+  let pendingImport = null;
+  function requestImport(file) {
+    if (project.dirty && cues.length) {
+      pendingImport = file;
+      openDlg();
+      toast("You have unsaved changes. Click Replace current show to open the file anyway.");
+      const lbl = $("#projFileLbl");
+      lbl.classList.add("armed"); lbl.textContent = "Replace current show";
+      return;
+    }
+    importProject(file);
+  }
+  async function importProject(file) {
+    try {
+      const z = await readZip(file);
+      const mBlob = await z.get("nlcue.json");
+      if (!mBlob) throw new Error("no-manifest");
+      const m = JSON.parse(await mBlob.text());
+      const list = [];
+      let missing = 0;
+      for (const c of m.cues || []) {
+        const b = await z.get(c.file);
+        if (!b) { missing++; continue; }
+        const ext = (c.file.split(".").pop() || "").toLowerCase();
+        const blob = new Blob([b], { type: MIME[ext] || "application/octet-stream" });
+        const cue = { id: uid(), name: String(c.name || "Untitled"), blob, size: blob.size, type: String(c.type || ext.toUpperCase()), example: false };
+        for (const k in DEFAULTS) if (k in c && k !== "example" && k !== "size" && k !== "type") cue[k] = typeof DEFAULTS[k] === "number" ? +c[k] || 0 : typeof DEFAULTS[k] === "boolean" ? !!c[k] : String(c[k] || "");
+        list.push(norm(cue));
+      }
+      closeDlg();
+      await replaceShow(list, { name: m.name || file.name.replace(/\.zip$/i, ""), masterDb: +m.masterDb || 0, dirty: true });
+      toast(missing ? "Opened, but " + missing + " audio file(s) were missing from the project file." : "Opened “" + project.name + "”. Press Save to keep it in this browser.", !!missing);
+    } catch (e) {
+      toast(e && e.message === "no-manifest" ? "That .zip isn't an NL Cue project file." : "Couldn't read that project file.", true);
+    }
+  }
+
+  /* ---------- Live display ---------- */
+  const meterBuf = new Float32Array(1024);
+  const mState = { L: { v: 0, pk: 0, pkT: 0 }, R: { v: 0, pk: 0, pkT: 0 } };
+  function meterSide(an, s, fill, tick, now) {
+    let peak = 0;
+    if (an) { an.getFloatTimeDomainData(meterBuf); for (let i = 0; i < meterBuf.length; i++) { const v = Math.abs(meterBuf[i]); if (v > peak) peak = v; } }
+    const pct = peak > 0 ? clamp((20 * Math.log10(peak) + 60) / 60, 0, 1) : 0;
+    s.v = Math.max(pct, s.v - 0.015);
+    if (pct >= s.pk || now - s.pkT > 1500) { s.pk = pct; s.pkT = now; }
+    fill.style.width = (100 - s.v * 100) + "%";
+    tick.style.left = "calc(" + (s.pk * 100) + "% - 2px)";
+    tick.style.opacity = s.pk > 0.01 ? 1 : 0;
+    tick.style.background = s.pk > 0.985 ? "var(--stop)" : "var(--fg)";
+  }
+  function tick(now) {
+    for (let i = 0; i < cues.length; i++) {
+      const c = cues[i];
+      if (!isActive(c)) continue;
+      const a = c.audio, end = effEnd(c);
+      const tEl = document.querySelector('[data-time="' + i + '"]');
+      const mEl = document.querySelector('[data-mini="' + i + '"]');
+      if (tEl) tEl.textContent = fmt(a.currentTime - c.tin, false) + " / −" + fmt(end - a.currentTime, false);
+      if (mEl && effDur(c) > 0) mEl.style.width = clamp((a.currentTime - c.tin) / effDur(c) * 100, 0, 100) + "%";
+    }
+    const c = current();
+    const pill = $("#statePill"), big = $("#remain");
+    const waiting = !c || !isActive(c) ? [...pendingConts.values()][0] : null;
+    let disp = null;
+    if (c && isActive(c)) {
+      disp = c;
+      const a = c.audio, end = effEnd(c), rem = isFinite(end) ? end - a.currentTime : NaN;
+      pill.textContent = c.state === "fading" ? "Fading out" : c.state === "paused" ? "Paused" : "Playing";
+      pill.className = "pill " + c.state;
+      $("#nowName").textContent = (cues.indexOf(c) + 1) + " · " + c.name;
+      big.textContent = isFinite(rem) ? "−" + fmt(rem) : "--:--.-";
+      big.className = "big" + (!c.loop && rem <= 5 ? " crit" : !c.loop && rem <= 10 ? " warn" : "");
+      $("#elapsed").textContent = fmt(a.currentTime - c.tin);
+      $("#dur").textContent = isFinite(effDur(c)) ? fmt(effDur(c)) : "—";
+      $("#loops").textContent = c.loop ? String(c.loops + 1) : "—";
+      $("#pause").textContent = c.state === "paused" ? "Resume" : "Pause";
+    } else {
+      const s = cues[sel];
+      disp = s || null;
+      if (waiting) {
+        const nx = cues[cues.indexOf(waiting.from) + 1];
+        pill.textContent = "Waiting"; pill.className = "pill waiting";
+        $("#nowName").textContent = nx ? "Next: " + (cues.indexOf(nx) + 1) + " · " + nx.name + " in " + Math.max(0, (waiting.due - now) / 1000).toFixed(1) + " s" : "Waiting";
+      } else {
+        pill.textContent = "Stopped"; pill.className = "pill";
+        $("#nowName").textContent = "Nothing playing";
+      }
+      big.textContent = s && isFinite(effDur(s)) ? fmt(effDur(s)) : "00:00.0";
+      big.className = "big idle";
+      $("#elapsed").textContent = "00:00.0";
+      $("#dur").textContent = s && isFinite(effDur(s)) ? fmt(effDur(s)) : "00:00.0";
+      $("#loops").textContent = "—";
+      $("#pause").textContent = "Pause";
+    }
+    const nn = $("#nowNote");
+    const showNote = c && isActive(c) && c.note;
+    nn.hidden = !showNote; if (showNote && nn.textContent !== c.note) nn.textContent = c.note;
+    drawWave($("#scrubCv"), disp, { prog: c && isActive(c) ? c.audio.currentTime : null, state: c && c.state });
+    const iw = $("#iWave");
+    const ic = cues[sel];
+    if (iw && ic) drawWave(iw, ic, { prog: isActive(ic) ? ic.audio.currentTime : null, state: ic.state, handles: true });
+    meterSide(anL, mState.L, $("#mL"), $("#pL"), now);
+    meterSide(anR, mState.R, $("#mR"), $("#pR"), now);
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------- Events ---------- */
+  $("#go").addEventListener("click", goStandby);
+  $("#stopAll").addEventListener("click", stopAll);
+  $("#pause").addEventListener("click", togglePause);
+  $("#restart").addEventListener("click", restart);
+  $("#selAll").addEventListener("click", selectAll);
+  $("#fileIn").addEventListener("change", (e) => { addFiles(e.target.files); e.target.value = ""; });
+  $("#master").addEventListener("input", (e) => { setMaster(+e.target.value); $("#masterOut").textContent = fmtDb(masterDb); saveMeta(); });
+  $("#outSel").addEventListener("change", (e) => setOutput(e.target.value));
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener("devicechange", refreshOutputs);
+  $("#lockBtn").addEventListener("click", (e) => {
+    const b = e.currentTarget;
+    if (!locked) { setLocked(true); toast("Show mode on. Editing is locked; GO, Stop, Pause and hotkeys still work."); return; }
+    if (b.dataset.armed) { setLocked(false); toast("Show mode off. Editing is unlocked."); return; }
+    b.dataset.armed = "1"; b.classList.add("armed"); b.textContent = "Click again to unlock";
+    setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.classList.remove("armed"); b.textContent = locked ? "Show mode on" : "Show mode"; } }, 3000);
+  });
+  // Browsers (iPad especially) only start or resume audio inside a tap or key press, so try on every one.
+  ["pointerdown", "pointerup", "touchend", "keydown", "click"].forEach((ev) =>
+    window.addEventListener(ev, () => { if (!ac || ac.state !== "running") resumeAC(); }, { capture: true, passive: true }));
+  $("#addBtn").addEventListener("click", () => { if (!locked) $("#fileIn").click(); });
+  $("#projFileLbl").addEventListener("click", () => {
+    const lbl = $("#projFileLbl");
+    if (pendingImport) {
+      lbl.classList.remove("armed"); lbl.textContent = "Open project file…";
+      const f = pendingImport; pendingImport = null; importProject(f); return;
+    }
+    $("#projFileIn").click();
+  });
+
+  $("#projName").addEventListener("input", (e) => { if (locked) return; project.name = e.target.value; saveMeta(); });
+  $("#projName").addEventListener("blur", (e) => { if (!e.target.value.trim()) { project.name = "Untitled show"; renderProject(); } });
+  $("#projName").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });
+  $("#pNew").addEventListener("click", (e) => guard(e.currentTarget, newProject));
+  $("#pOpen").addEventListener("click", openDlg);
+  $("#pSave").addEventListener("click", saveProject);
+  $("#pExport").addEventListener("click", exportProject);
+  $("#dlgClose").addEventListener("click", closeDlg);
+  const openHelp = () => { $("#helpDlg").hidden = false; $("#helpClose").focus(); };
+  const closeHelp = () => { $("#helpDlg").hidden = true; };
+  $("#helpBtn").addEventListener("click", openHelp);
+  const openAbout = () => { $("#aboutDlg").hidden = false; $("#aboutClose").focus(); };
+  $("#aboutBtn").addEventListener("click", openAbout);
+  $("#aboutLink").addEventListener("click", openAbout);
+  $("#aboutClose").addEventListener("click", () => ($("#aboutDlg").hidden = true));
+  $("#aboutDlg").addEventListener("click", (e) => { if (e.target.id === "aboutDlg") $("#aboutDlg").hidden = true; });
+  $("#helpClose").addEventListener("click", closeHelp);
+  $("#helpDlg").addEventListener("click", (e) => {
+    if (e.target.id === "helpDlg") { closeHelp(); return; }
+    const a = e.target.closest(".helpnav a");
+    if (a) { e.preventDefault(); const t = document.querySelector(a.getAttribute("href")); if (t) t.scrollIntoView({ block: "start" }); }
+  });
+  $("#projDlg").addEventListener("click", (e) => { if (e.target.id === "projDlg") closeDlg(); });
+  $("#projFileIn").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) importProject(f); });
+  $("#plist").addEventListener("click", async (e) => {
+    const o = e.target.closest("[data-open]");
+    if (o) {
+      const id = o.dataset.open;
+      if (id === project.id && !project.dirty) { closeDlg(); return; }
+      guard(o, () => openProject(id));
+      return;
+    }
+    const d = e.target.closest("[data-pdel]");
+    if (d) {
+      if (!d.dataset.armed) {
+        d.dataset.armed = "1"; d.classList.add("armed"); d.textContent = "Confirm";
+        setTimeout(() => { if (d.isConnected) { delete d.dataset.armed; d.classList.remove("armed"); d.textContent = "Delete"; } }, 3000);
+        return;
+      }
+      const id = d.dataset.pdel;
+      try {
+        await store.deleteProject(id);
+        if (id === project.id) { project.id = null; project.savedAt = 0; project.dirty = true; renderProject(); writeMeta(); }
+      } catch (err) { toast("Couldn't delete that project.", true); }
+      renderProjectList();
+    }
+  });
+
+  const ul = $("#cues");
+  // Touch: press and hold a cue to start selecting; while several are selected, taps add or remove cues.
+  let lastPointer = "mouse", lp = null, lpFired = false;
+  ul.addEventListener("pointerdown", (e) => {
+    lastPointer = e.pointerType || "mouse";
+    if (lastPointer === "mouse" || e.target.closest("button")) return;
+    const row = e.target.closest(".cue");
+    if (!row) return;
+    lpFired = false;
+    const i = +row.dataset.i;
+    lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => {
+      lp = null; lpFired = true;
+      const id = cues[i] && cues[i].id;
+      if (!id) return;
+      if (touchSel) { if (picked.has(id) && picked.size > 1) picked.delete(id); else picked.add(id); }
+      else { picked = new Set([id]); touchSel = true; toast("Selecting: tap more cues to add them."); }
+      sel = i; anchor = i; hotkeyCapture = null;
+      if (navigator.vibrate) try { navigator.vibrate(15); } catch (err) {}
+      renderList(); renderInspector();
+    }, 500) };
+  });
+  ul.addEventListener("pointermove", (e) => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) { clearTimeout(lp.t); lp = null; } });
+  ["pointerup", "pointercancel"].forEach((ev) => ul.addEventListener(ev, () => { if (lp) { clearTimeout(lp.t); lp = null; } }));
+  ul.addEventListener("contextmenu", (e) => { if (lastPointer !== "mouse") e.preventDefault(); });
+  ul.addEventListener("click", (e) => {
+    if (lpFired) { lpFired = false; return; }
+    const loopB = e.target.closest("[data-loop]");
+    if (loopB) { const i = +loopB.dataset.loop; setLoop(i, !cues[i].loop); if (i === sel) renderInspector(); return; }
+    const playB = e.target.closest("[data-play]");
+    if (playB) { play(+playB.dataset.play); return; }
+    const row = e.target.closest(".cue");
+    if (!row) return;
+    if (lastPointer !== "mouse" && touchSel) clickRow(+row.dataset.i, { ctrlKey: true });
+    else clickRow(+row.dataset.i, e);
+  });
+  ul.addEventListener("mousedown", (e) => { if (e.shiftKey) e.preventDefault(); });
+  ul.addEventListener("dblclick", (e) => {
+    if (e.target.closest("button")) return;
+    const row = e.target.closest(".cue");
+    if (row) play(+row.dataset.i);
+  });
+
+  const scrub = $("#scrub");
+  function seekAt(e) {
+    const c = current();
+    if (!c || !isActive(c) || !isFinite(c.duration)) return;
+    const r = scrub.getBoundingClientRect();
+    const t = clamp((e.clientX - r.left) / r.width, 0, 1) * c.duration;
+    seekTo(c, clamp(t, c.tin, Math.max(c.tin, effEnd(c) - 0.05)));
+  }
+  scrub.addEventListener("pointerdown", (e) => { scrub.setPointerCapture(e.pointerId); seekAt(e); });
+  scrub.addEventListener("pointermove", (e) => { if (scrub.hasPointerCapture(e.pointerId)) seekAt(e); });
+
+  // Keep Space for GO: drop focus from buttons after a mouse click.
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b && e.detail > 0 && b.id !== "iHk") b.blur();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const t = e.target;
+    const tag = t.tagName;
+    const mod = e.metaKey || e.ctrlKey;
+    if (hotkeyCapture) {
+      const c = cues.find((x) => x.id === hotkeyCapture);
+      if (e.key === "Shift" || e.key === "Control" || e.key === "Alt" || e.key === "Meta") return;
+      e.preventDefault();
+      if (!c || e.key === "Escape") { hotkeyCapture = null; renderInspector(); return; }
+      if (e.key === "Backspace" || e.key === "Delete") { c.hotkey = ""; hotkeyCapture = null; saveMeta(); renderList(); renderInspector(); return; }
+      const k = mod || e.altKey ? null : keyName(e);
+      if (k) assignHotkey(c, k); else toast("Use a letter, number or F-key without Ctrl, Alt or Cmd.", true);
+      return;
+    }
+    if (mod && !e.shiftKey && (e.key === "s" || e.key === "S")) { e.preventDefault(); saveProject(); return; }
+    if (!$("#aboutDlg").hidden) {
+      if (e.key === "Escape") { e.preventDefault(); $("#aboutDlg").hidden = true; }
+      return;
+    }
+    if (!$("#helpDlg").hidden) {
+      if (e.key === "Escape" || e.key === "?") { e.preventDefault(); $("#helpDlg").hidden = true; }
+      return;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (!$("#projDlg").hidden) { closeDlg(); return; }
+      stopAll(); if (t.blur) t.blur(); return;
+    }
+    if (!$("#projDlg").hidden) return;
+    if (tag === "TEXTAREA" || tag === "SELECT" || (tag === "INPUT" && (t.type === "text" || t.type === "number"))) return;
+    if (tag === "INPUT" && t.type === "range" && e.key.startsWith("Arrow")) return;
+    if (mod && !e.shiftKey && (e.key === "z" || e.key === "Z")) { e.preventDefault(); undoRemove(); return; }
+    if (mod && !e.shiftKey && (e.key === "a" || e.key === "A")) { e.preventDefault(); selectAll(); return; }
+    if (mod || e.altKey) return;
+    if (e.key === "?" && !cues.some((c) => c.hotkey === "?")) { e.preventDefault(); $("#helpDlg").hidden = false; return; }
+    if (e.repeat && (e.code === "Space" || keyName(e))) { e.preventDefault(); return; }
+    const k = keyName(e);
+    if (k) {
+      const idx = cues.findIndex((c) => c.hotkey === k);
+      if (idx >= 0) { e.preventDefault(); play(idx); return; }
+    }
+    if (e.code === "Space") { e.preventDefault(); goStandby(); }
+    else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); removeCues(pickedIndices()); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); select(sel + 1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); select(sel - 1); }
+    else if (e.key === "p" || e.key === "P") togglePause();
+    else if (e.key === "l" || e.key === "L") { setLoop(sel, !(cues[sel] && cues[sel].loop)); renderInspector(); }
+  });
+
+  let dragDepth = 0;
+  const drop = $("#drop");
+  const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  window.addEventListener("dragenter", (e) => { if (!hasFiles(e) || locked) return; e.preventDefault(); dragDepth++; drop.hidden = false; });
+  window.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener("dragleave", () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) drop.hidden = true; });
+  window.addEventListener("drop", (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); dragDepth = 0; drop.hidden = true;
+    addFiles(e.dataTransfer.files);
+  });
+
+  /* ---------- Boot ---------- */
+  async function boot() {
+    let meta = null;
+    try { await store.open(); meta = await store.getMeta(); } catch (e) { storeFailed(); }
+    if (meta && Array.isArray(meta.list)) {
+      masterDb = meta.masterDb || 0;
+      outputId = meta.outputId || "";
+      if (meta.project) project = { ...project, ...meta.project };
+      for (const m of meta.list) {
+        let blob = null;
+        try { blob = await store.getFile(m.id); } catch (e) {}
+        if (blob) cues.push(attach({ ...m, blob }));
+      }
+      if (meta.locked) setLocked(true);
+    } else {
+      const ex = examples();
+      project.name = "Example show";
+      for (const c of ex) { cues.push(attach(c)); store.putFile(c.id, c.blob).catch(() => {}); }
+      writeMeta();
+    }
+    if (cues[0]) picked = new Set([cues[0].id]);
+    $("#master").value = masterDb; $("#masterOut").textContent = fmtDb(masterDb);
+    renderList(); renderInspector(); renderProject();
+    refreshOutputs();
+    requestAnimationFrame(tick);
+  }
+  if (window.claude && window.claude.use) {
+    window.claude.use("downloads").then((d) => { downloads = d; $("#pExport").hidden = !d; }).catch(() => {});
+  } else {
+    // Running as a normal web page (e.g. downloaded or hosted on GitHub): save through the browser.
+    downloads = {
+      save: ({ filename, data }) => {
+        const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data]));
+        const a = document.createElement("a");
+        a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        return Promise.resolve({ status: "saved" });
+      },
+    };
+    $("#pExport").hidden = false;
+  }
+  if (TABLET) {
+    if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    const standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    let snoozed = false;
+    try { snoozed = Date.now() - (+localStorage.getItem("nlcue-install-snooze") || 0) < 14 * 864e5; } catch (e) {}
+    const bar = $("#installBar");
+    const showBar = (text) => { if (standalone || snoozed) return; $("#installText").textContent = text; bar.hidden = false; };
+    if (isIOS) showBar("Install NL Cue for Tablets: tap Share (the square with an arrow), then Add to Home Screen. It then opens full screen, works without internet and keeps your cues safe.");
+    else showBar("Install NL Cue for Tablets: open the browser menu (⋮) and choose Install app or Add to Home screen. It then opens full screen and works without internet.");
+    let deferred = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault(); deferred = e;
+      $("#installBtn").hidden = false;
+      showBar("Install NL Cue for Tablets on this device. It then opens full screen and works without internet.");
+    });
+    $("#installBtn").addEventListener("click", async () => {
+      if (!deferred) return;
+      deferred.prompt();
+      try { await deferred.userChoice; } catch (e) {}
+      deferred = null; bar.hidden = true;
+    });
+    $("#installClose").addEventListener("click", () => {
+      bar.hidden = true;
+      try { localStorage.setItem("nlcue-install-snooze", String(Date.now())); } catch (e) {}
+    });
+    window.addEventListener("appinstalled", () => { bar.hidden = true; });
+  }
+  boot();
+}
+</script>
+</body>
+</html>

@@ -4,13 +4,27 @@
 
 A free, open-source audio cue player for live events that runs in your browser. Load your audio files into a numbered cue list and fire them with a big GO button or hotkeys, with clear timing for the operator. It covers the basic audio cues of QLab, with no install and no account.
 
-**Version 0.1**
+**Version 0.2**
+
+## Which version do I need?
+
+There are two versions with the same features. Shows move between them with **Save file**.
+
+| | **NL Cue** | **NL Cue for Tablets** |
+| --- | --- | --- |
+| For | Windows and Mac laptops and desktops | iPad and Android tablets |
+| How you get it | Download a zip, unzip it, double-click `NL_Cue.html` | Open a web link, then add it to the Home Screen |
+| Internet during the show | Not needed | Not needed once it's on the Home Screen |
+| Controls | Mouse and keyboard (touchscreens work too) | Touch (a tablet keyboard works too) |
+| Where your audio is kept | In the browser on that computer | On that tablet |
 
 <p align="center">
-  <a href="https://github.com/nlappsae/nl-cue/raw/main/NL-Cue.zip"><img src="https://img.shields.io/badge/Download_NL_Cue-Windows_%26_Mac-2F6BFF?style=for-the-badge" alt="Download NL Cue"></a>
+  <a href="https://github.com/nlappsae/nl-cue/raw/main/NL-Cue.zip"><img src="https://img.shields.io/badge/Download_NL_Cue-Windows_%26_Mac-2F6BFF?style=for-the-badge" alt="Download NL Cue for Windows and Mac"></a>
+  &nbsp;
+  <a href="https://nlappsae.github.io/nl-cue/"><img src="https://img.shields.io/badge/Open_NL_Cue_for_Tablets-iPad_%26_Android-1FB866?style=for-the-badge" alt="Open NL Cue for Tablets"></a>
 </p>
 
-<p align="center"><b><a href="https://github.com/nlappsae/nl-cue/raw/main/NL-Cue.zip">Click here to download NL Cue (.zip)</a></b><br>Unzip it, then double-click <code>NL_Cue.html</code>.</p>
+<p align="center"><b><a href="https://github.com/nlappsae/nl-cue/raw/main/NL-Cue.zip">Download NL Cue for laptops (.zip)</a></b> · <b><a href="https://nlappsae.github.io/nl-cue/">Open NL Cue for Tablets</a></b></p>
 
 ## Features
 
@@ -30,7 +44,7 @@ A free, open-source audio cue player for live events that runs in your browser. 
 - **Output device selection** in Chrome and Edge.
 - **Built-in help:** press `?`.
 
-## Download and run
+## NL Cue for laptops: download and run
 
 NL Cue is a single file that runs on your own computer. Nothing to install, and no internet needed during a show.
 
@@ -41,7 +55,18 @@ NL Cue is a single file that runs on your own computer. Nothing to install, and 
 
 Your cues and saved projects are stored in the browser on that computer. Keep opening the same `NL_Cue.html` from the same place, because a copy in a different folder starts with an empty list. Use **Save file** to back up a show or move it to another computer.
 
-Everything runs locally. Nothing is uploaded, and there is no tracking.
+## NL Cue for Tablets: install on iPad or Android
+
+Tablets can't run a downloaded HTML file, so the tablet version opens from a web link and installs to the Home Screen like an app.
+
+1. On the tablet, open **[nlappsae.github.io/nl-cue](https://nlappsae.github.io/nl-cue/)** in Safari (iPad) or Chrome (Android).
+2. **iPad:** tap Share (the square with an arrow), then **Add to Home Screen**. **Android:** tap **Install** when it's offered, or open the ⋮ menu and choose **Install app**.
+3. Open NL Cue from the Home Screen. It runs full screen and works without internet from then on.
+4. Put your tracks in the Files app (iPad) or in a folder on the tablet (Android), then tap **Add audio**. Tracks in the Apple Music library can't be used.
+
+Tap ▶ on a cue to play it directly, and press and hold a cue to select several. Cues play even when the iPad's silent switch is on. Use **Save file** now and then to keep a backup in Files or Drive.
+
+Everything runs on your own device. Nothing is uploaded, and there is no tracking.
 
 ## Keyboard shortcuts
 
@@ -58,9 +83,11 @@ Everything runs locally. Nothing is uploaded, and there is no tracking.
 | Ctrl/⌘ + S | Save project |
 | ? | Help |
 
+On a tablet without a keyboard, use the on-screen buttons. A keyboard attached to the tablet works with all of these shortcuts.
+
 ## Browser support
 
-Works best in current Chrome or Edge on Windows or macOS. Safari and Firefox play cues too, but choosing an output device only works in Chrome and Edge. AIFF and CAF files play only in Safari.
+NL Cue works best in current Chrome or Edge on Windows or macOS. NL Cue for Tablets needs iPadOS 16.4 or later, or a current Chrome on Android. Safari and Firefox play cues too, but choosing an output device only works in Chrome and Edge. AIFF and CAF files play only in Safari.
 
 ## Credits
 
@@ -71,3 +98,7 @@ QLab is a trademark of Figure 53, LLC. NL Cue is an independent project and is n
 ## License
 
 [MIT](LICENSE) © 2026 Neville Lobo, NL Productions LLC. Provided as is, without warranty. Always test your show on the computer you'll use before doors open.
+
+## For developers
+
+`NL_Cue.html` is the only source file. The tablet version in `docs/` (served by GitHub Pages) is built from it with `python3 tools/build_tablet.py`, which adds the Home Screen manifest and the offline cache. `tools/make_icons.py` renders the tablet icons from `icon.svg`.

@@ -4,7 +4,7 @@
 
 A free, open-source audio cue player for live events that runs in your browser. Load your audio files into a numbered cue list and fire them with a big GO button or hotkeys, with clear timing for the operator. It covers the basic audio cues of QLab, with no install and no account.
 
-**Version 0.2**
+**Version 0.3**
 
 ## Which version do I need?
 
@@ -42,6 +42,7 @@ There are two versions with the same features. Shows move between them with **Sa
 - **Multi-select, remove and undo.**
 - **Projects:** save shows in the browser, or export a whole show with its audio as one `.zip` file to move to another computer.
 - **Output device selection** in Chrome and Edge.
+- **Bitfocus Companion / Stream Deck** (laptop version): fire GO, Stop, Pause or any cue from Companion buttons, and show the countdown and cue names on them.
 - **Built-in help:** press `?`.
 
 ## NL Cue for laptops: download and run
@@ -67,6 +68,17 @@ Tablets can't run a downloaded HTML file, so the tablet version opens from a web
 Tap ▶ on a cue to play it directly, and press and hold a cue to select several. Cues play even when the iPad's silent switch is on. Use **Save file** now and then to keep a backup in Files or Drive.
 
 Everything runs on your own device. Nothing is uploaded, and there is no tracking.
+
+## Bitfocus Companion and Stream Deck (laptop version)
+
+NL Cue can link to [Bitfocus Companion](https://bitfocus.io/companion) on the same computer or network.
+
+1. In NL Cue, click **Companion** in the header, tick **Connect to Companion** and enter Companion's address (usually `127.0.0.1:8000`). Press **Test**.
+2. In Companion, create these custom variables: `nlcue_cmd`, `nlcue_state`, `nlcue_cue`, `nlcue_remaining`, `nlcue_elapsed`, `nlcue_standby`, `nlcue_alert`.
+3. **Commands:** give a button the action *Internal → Custom variable: Set raw value* on `nlcue_cmd`, with one of these values: `go`, `stop`, `cut`, `pause`, `restart`, `next`, `prev`, `play:3` or `standby:3`.
+4. **Status:** use `$(custom:nlcue_remaining)`, `$(custom:nlcue_cue)` and the other variables in button text. `nlcue_alert` changes to `warn` at 10 seconds left and `crit` at 5 seconds, ready for button colour feedbacks.
+
+The link is off until you switch it on, and it runs separately from playback, so a missing Companion never affects your cues. If Companion won't let the browser read commands back, NL Cue still sends its status, and you can control it with key presses from Companion's VICREO Listener module instead.
 
 ## Keyboard shortcuts
 

@@ -1,5 +1,5 @@
 // NL Cue for Tablets: offline cache. Version changes with each release so tablets pick up updates.
-const CACHE = "nlcue-v0.2";
+const CACHE = "nlcue-v0.3";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {

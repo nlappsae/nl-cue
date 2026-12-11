@@ -319,6 +319,19 @@ footer { margin-top: 18px; font-size: 12px; color: var(--muted); display: grid; 
   .cols, .cue { grid-template-columns: 26px 10px minmax(0, 1fr) 56px 44px; }
 }
 @media (hover: none) and (pointer: coarse) { .keys { display: none; } }
+.cdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 6px; vertical-align: 1px; }
+.cdot.on { background: var(--go); box-shadow: 0 0 6px var(--go); }
+.cdot.status, .cdot.missing { background: var(--standby); }
+.cdot.down { background: var(--stop); }
+.cgrid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; margin: 14px 0 6px; }
+.cgrid input { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; width: 100%; font-family: var(--font-num); }
+.cres { margin: 8px 0 0; padding: 10px 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font-size: 14px; line-height: 1.45; }
+.cres.ok { border-color: var(--go); }
+.cres.warn { border-color: var(--standby); }
+.cres.bad { border-color: var(--stop); }
+.ctable { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0 10px; }
+.ctable td { border-top: 1px solid var(--line); padding: 7px 8px 7px 0; vertical-align: top; }
+.ctable td:first-child { font-family: var(--font-num); color: var(--accent-soft); white-space: nowrap; }
 .install {
   position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 45;
   background: var(--panel-2); border: 1px solid var(--accent); border-radius: 12px; padding: 12px 14px;
@@ -360,6 +373,7 @@ footer { margin-top: 18px; font-size: 12px; color: var(--muted); display: grid; 
     <input id="master" type="range" min="-60" max="0" step="0.5" value="0">
     <output id="masterOut" class="mono">0.0 dB</output>
   </div>
+  <button id="compBtn" class="btn" title="Bitfocus Companion / Stream Deck link" hidden><span class="cdot" id="compDot"></span>Companion</button>
   <button id="aboutBtn" class="btn" title="About NL Cue">About</button>
   <button id="helpBtn" class="btn" title="How to use NL Cue (?)">Help</button>
   <button id="lockBtn" class="btn lock" title="Lock editing for the show. GO, Stop, Pause and hotkeys keep working.">Show mode</button>
@@ -481,7 +495,7 @@ footer { margin-top: 18px; font-size: 12px; color: var(--muted); display: grid; 
     <div class="dlg-head"><h2 id="helpTitle">How to use NL Cue</h2><button id="helpClose" class="btn sm">Close</button></div>
     <nav class="helpnav" aria-label="Help sections">
       <a href="#h-start">Getting started</a><a href="#h-play">Playing cues</a><a href="#h-time">Timing</a><a href="#h-settings">Cue settings</a>
-      <a href="#h-select">Selecting and removing</a><a href="#h-projects">Projects</a><a href="#h-show">Show mode</a><a href="#h-out">Output and meter</a><a href="#h-tablet">On a tablet</a><a href="#h-tips">Before the show</a>
+      <a href="#h-select">Selecting and removing</a><a href="#h-projects">Projects</a><a href="#h-show">Show mode</a><a href="#h-out">Output and meter</a><a href="#h-companion">Companion</a><a href="#h-tablet">On a tablet</a><a href="#h-tips">Before the show</a>
     </nav>
     <div class="helpbody" id="helpBody">
       <h3 id="h-start">Getting started</h3>
@@ -550,6 +564,9 @@ footer { margin-top: 18px; font-size: 12px; color: var(--muted); display: grid; 
         <li>The <b>L/R meter</b> shows the level leaving NL Cue, from −60 to 0 dBFS. The white tick holds the recent peak and turns red close to 0 dB.</li>
         <li>An <b>Output</b> menu appears in the header when the browser lets the page choose a sound device. If it isn't there, choose the output, such as your USB interface, in your computer's sound settings before the show.</li>
       </ul>
+
+      <h3 id="h-companion">Bitfocus Companion</h3>
+      <p>In the laptop version, press <b>Companion</b> in the header to link NL Cue to Bitfocus Companion. Stream Deck buttons can then fire GO, Stop, Pause, Next/Previous or any cue by number, and show the countdown and cue names. The Companion window explains the setup step by step. The light on the button is green when connected, amber when only status reaches Companion, and red when Companion can't be reached.</p>
 
       <h3 id="h-tablet">On a tablet</h3>
       <ul>
@@ -653,6 +670,60 @@ SOFTWARE.</pre>
     </div>
   </div>
 </div>
+
+<div class="overlay" id="compDlg" hidden>
+  <div class="dlg about" role="dialog" aria-modal="true" aria-labelledby="compTitle">
+    <div class="dlg-head"><h2 id="compTitle">Bitfocus Companion</h2><button id="compClose" class="btn sm">Close</button></div>
+    <div class="helpbody">
+      <p style="margin-top:14px">Control NL Cue from a Stream Deck through Bitfocus Companion, and show the countdown and cue names on its buttons. Companion must run on this computer or on the same network.</p>
+      <label class="check" for="compOn"><input id="compOn" type="checkbox"> Connect to Companion</label>
+      <div class="cgrid">
+        <div class="field"><label for="compAddr">Companion address</label><input id="compAddr" type="text" value="127.0.0.1:8000" spellcheck="false" autocomplete="off"></div>
+        <button type="button" id="compTest" class="btn">Test</button>
+      </div>
+      <p class="hint" style="margin:0">Use the address and port shown in Companion's launcher window. 127.0.0.1 means this computer.</p>
+      <div class="cres" id="compRes" hidden></div>
+
+      <h3>1. Create the custom variables</h3>
+      <p>In Companion, open <b>Variables → Custom variables</b> and add these seven, each starting empty:</p>
+      <p><code id="compVars" style="font-family:var(--font-num);color:var(--accent-soft);overflow-wrap:anywhere">nlcue_cmd nlcue_state nlcue_cue nlcue_remaining nlcue_elapsed nlcue_standby nlcue_alert</code></p>
+      <div class="row-btns"><button type="button" class="btn sm" id="compCopy">Copy names</button></div>
+
+      <h3>2. Make buttons that send commands</h3>
+      <p>Give a button the action <b>Internal → Custom variable: Set raw value</b>, choose <b>nlcue_cmd</b> and type one of these as the value. NL Cue carries it out and clears the variable.</p>
+      <table class="ctable"><tbody>
+        <tr><td>go</td><td>Play the standby cue and move standby on (same as GO)</td></tr>
+        <tr><td>stop</td><td>Stop all with fades. Send again while fading to cut.</td></tr>
+        <tr><td>cut</td><td>Stop everything immediately</td></tr>
+        <tr><td>pause</td><td>Pause or resume the playing cue</td></tr>
+        <tr><td>restart</td><td>Restart the playing cue from its start point</td></tr>
+        <tr><td>next / prev</td><td>Move standby down or up</td></tr>
+        <tr><td>play:3</td><td>Play cue 3 now, without moving standby</td></tr>
+        <tr><td>standby:3</td><td>Put cue 3 on standby</td></tr>
+      </tbody></table>
+
+      <h3>3. Show NL Cue's status on buttons</h3>
+      <p>NL Cue keeps these variables up to date. Put them in a button's text, for example <code>$(custom:nlcue_remaining)</code>.</p>
+      <table class="ctable"><tbody>
+        <tr><td>nlcue_state</td><td>Playing, Paused, Fading, Waiting or Stopped</td></tr>
+        <tr><td>nlcue_cue</td><td>The playing cue, e.g. "4 · Walk-in music"</td></tr>
+        <tr><td>nlcue_remaining</td><td>Time left in the playing cue, e.g. "-01:23"</td></tr>
+        <tr><td>nlcue_elapsed</td><td>Time played so far</td></tr>
+        <tr><td>nlcue_standby</td><td>The standby cue, e.g. "5 · Awards sting"</td></tr>
+        <tr><td>nlcue_alert</td><td>ok, warn (10 s left), crit (5 s left) or loop. Use it in a button feedback to turn the button amber or red.</td></tr>
+      </tbody></table>
+
+      <h3>Good to know</h3>
+      <ul>
+        <li>NL Cue must stay open in its browser tab, but it doesn't need to be the active window.</li>
+        <li>Commands from Companion also work in Show mode, like hotkeys.</li>
+        <li>If the light on the Companion button is <b>amber</b>, Companion receives NL Cue's status but won't let the browser read commands back. Use Companion's VICREO Listener to send key presses (Space, Esc, hotkeys) for control instead.</li>
+        <li>If the browser asks to allow access to devices on your local network, choose Allow.</li>
+        <li>This link is only in the laptop version. Tablets can't reach Companion from the secure tablet web address.</li>
+      </ul>
+    </div>
+  </div>
+</div>
 <div class="install" id="installBar" hidden>
   <p id="installText"></p>
   <button type="button" id="installBtn" class="btn primary sm" hidden>Install</button>
@@ -664,7 +735,7 @@ SOFTWARE.</pre>
 <script>
 {
   const $ = (s) => document.querySelector(s);
-  const APP_VERSION = "0.2";
+  const APP_VERSION = "0.3";
   const TABLET = !!window.NLCUE_TABLET;
   if (TABLET) {
     document.querySelector(".brand h1").insertAdjacentHTML("beforeend", " <small>for Tablets</small>");
@@ -708,6 +779,7 @@ SOFTWARE.</pre>
   let project = { id: null, name: "Untitled show", savedAt: 0, dirty: false };
   let downloads = null;
   const pendingConts = new Map(); // cue id -> { t, due }
+  const companion = { on: false, addr: "127.0.0.1:8000", state: "off", sent: {}, fails: 0, timer: null, primed: false, skip: null, msg: "" };
 
   /* ---------- Web Audio graph: cue gain -> master gain -> output, with L/R analysers ---------- */
   let ac = null, masterGain = null, anL = null, anR = null;
@@ -806,7 +878,7 @@ SOFTWARE.</pre>
   }
   function writeMeta() {
     clearTimeout(saveTimer);
-    return store.setMeta({ list: cues.map(metaOf), masterDb, project, locked, outputId }).catch(storeFailed);
+    return store.setMeta({ list: cues.map(metaOf), masterDb, project, locked, outputId, companion: { on: companion.on, addr: companion.addr } }).catch(storeFailed);
   }
   function storeFailed() {
     $("#storeNote").textContent = "This browser isn't keeping your cues or projects. Use Save file to keep a copy.";
@@ -1901,6 +1973,10 @@ SOFTWARE.</pre>
       return;
     }
     if (mod && !e.shiftKey && (e.key === "s" || e.key === "S")) { e.preventDefault(); saveProject(); return; }
+    if (!$("#compDlg").hidden) {
+      if (e.key === "Escape") { e.preventDefault(); $("#compDlg").hidden = true; }
+      return;
+    }
     if (!$("#aboutDlg").hidden) {
       if (e.key === "Escape") { e.preventDefault(); $("#aboutDlg").hidden = true; }
       return;
@@ -1954,6 +2030,7 @@ SOFTWARE.</pre>
     if (meta && Array.isArray(meta.list)) {
       masterDb = meta.masterDb || 0;
       outputId = meta.outputId || "";
+      if (meta.companion) { companion.on = !!meta.companion.on; companion.addr = meta.companion.addr || companion.addr; }
       if (meta.project) project = { ...project, ...meta.project };
       for (const m of meta.list) {
         let blob = null;
@@ -1971,6 +2048,7 @@ SOFTWARE.</pre>
     $("#master").value = masterDb; $("#masterOut").textContent = fmtDb(masterDb);
     renderList(); renderInspector(); renderProject();
     refreshOutputs();
+    if (COMPANION_OK) cStart();
     requestAnimationFrame(tick);
   }
   if (window.claude && window.claude.use) {
@@ -1987,6 +2065,129 @@ SOFTWARE.</pre>
       },
     };
     $("#pExport").hidden = false;
+  }
+
+  /* ---------- Bitfocus Companion link (laptop version only) ----------
+     Commands: Companion sets the custom variable nlcue_cmd; NL Cue polls it, runs it once and clears it.
+     Status: NL Cue writes nlcue_* custom variables whenever they change.
+     Runs beside the audio engine and never blocks it; failures only change the status light. */
+  const COMPANION_OK = !TABLET && !(window.claude && window.claude.use) && location.protocol !== "https:";
+  const CVARS = ["nlcue_cmd", "nlcue_state", "nlcue_cue", "nlcue_remaining", "nlcue_elapsed", "nlcue_standby", "nlcue_alert"];
+  const cBase = () => { let a = (companion.addr || "").trim().replace(/\/+$/, ""); if (!/^https?:\/\//i.test(a)) a = "http://" + a; return a; };
+  const cUrl = (name, value) => cBase() + "/api/custom-variable/" + encodeURIComponent(name) + "/value" + (value !== undefined ? "?value=" + encodeURIComponent(value) : "");
+  async function cFetch(url, opts, ms) {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), ms || 900);
+    try { return await fetch(url, Object.assign({ cache: "no-store", signal: ctl.signal }, opts || {})); }
+    finally { clearTimeout(t); }
+  }
+  // Writes use no-cors: Companion receives them even if it won't let the page read its reply.
+  const cSet = (name, value) => cFetch(cUrl(name, value), { method: "POST", mode: "no-cors" });
+  async function cReachable() { try { await cFetch(cBase() + "/", { mode: "no-cors" }, 1500); return true; } catch (e) { return false; } }
+  function setCState(st, msg) {
+    if (companion.state !== st && (st === "on" || st === "status")) companion.sent = {};
+    companion.state = st; companion.msg = msg || "";
+    $("#compDot").className = "cdot" + (companion.on ? " " + st : "");
+    $("#compBtn").title = "Bitfocus Companion: " + ({ off: "off", on: "connected", status: "status only", missing: "nlcue_cmd variable missing", down: "can't reach Companion", connecting: "connecting…" }[st] || st);
+  }
+  function runCmd(raw) {
+    const [cmd, arg] = raw.toLowerCase().split(/[\s:]+/);
+    const n = parseInt(arg, 10);
+    if (cmd === "go") goStandby();
+    else if (cmd === "stop") stopAll();
+    else if (cmd === "cut") { clearConts(); cues.forEach((c) => { if (isActive(c)) kill(c); }); }
+    else if (cmd === "pause") togglePause();
+    else if (cmd === "restart") restart();
+    else if (cmd === "next") select(sel + 1);
+    else if (cmd === "prev" || cmd === "previous") select(sel - 1);
+    else if (cmd === "play" && n >= 1 && n <= cues.length) play(n - 1);
+    else if (cmd === "standby" && n >= 1 && n <= cues.length) select(n - 1);
+    else toast("Companion sent a command NL Cue doesn't know: “" + raw + "”.", true);
+  }
+  async function cPoll() {
+    companion.timer = null;
+    if (!companion.on) return;
+    let delay = 100;
+    try {
+      const r = await cFetch(cUrl("nlcue_cmd"));
+      if (r.status === 404) { setCState("missing", "Create the custom variable nlcue_cmd in Companion."); delay = 2000; }
+      else if (!r.ok) throw new Error("http " + r.status);
+      else {
+        let v = (await r.text()).trim();
+        if (/^".*"$/.test(v)) { try { v = JSON.parse(v); } catch (e) {} }
+        v = String(v).trim();
+        companion.fails = 0;
+        setCState("on");
+        if (v) {
+          if (companion.primed && v !== companion.skip) runCmd(v); // a command left over from before connecting is cleared, not run
+          companion.skip = v;
+          await cSet("nlcue_cmd", "");
+        } else companion.skip = null;
+        companion.primed = true;
+      }
+    } catch (e) {
+      companion.fails++;
+      setCState((await cReachable()) ? "status" : "down");
+      delay = Math.min(5000, 500 * companion.fails);
+    }
+    if (companion.on && !companion.timer) companion.timer = setTimeout(cPoll, delay);
+  }
+  function cFeedback() {
+    if (!companion.on || !(companion.state === "on" || companion.state === "status" || companion.state === "missing")) return;
+    const c = current();
+    let state = "Stopped", cue = "", rem = "", el = "", alert = "";
+    if (c && isActive(c)) {
+      state = c.state === "fading" ? "Fading" : c.state === "paused" ? "Paused" : "Playing";
+      cue = (cues.indexOf(c) + 1) + " · " + c.name;
+      const r = effEnd(c) - c.audio.currentTime;
+      rem = isFinite(r) ? "-" + fmt(Math.ceil(Math.max(0, r)), false) : "";
+      el = fmt(c.audio.currentTime - c.tin, false);
+      alert = c.loop ? "loop" : r <= 5 ? "crit" : r <= 10 ? "warn" : "ok";
+    } else if (pendingConts.size) state = "Waiting";
+    const s = cues[sel];
+    const vals = { nlcue_state: state, nlcue_cue: cue, nlcue_remaining: rem, nlcue_elapsed: el, nlcue_standby: s ? (sel + 1) + " · " + s.name : "", nlcue_alert: alert };
+    for (const k in vals) {
+      if (companion.sent[k] === vals[k]) continue;
+      companion.sent[k] = vals[k];
+      cSet(k, vals[k]).catch(() => { delete companion.sent[k]; });
+    }
+  }
+  setInterval(cFeedback, 250);
+  function cStart() {
+    clearTimeout(companion.timer); companion.timer = null;
+    companion.primed = false; companion.skip = null; companion.fails = 0; companion.sent = {};
+    if (companion.on) { setCState("connecting"); cPoll(); } else setCState("off");
+  }
+  async function cTest() {
+    const res = $("#compRes");
+    const show = (cls, html) => { res.hidden = false; res.className = "cres " + cls; res.innerHTML = html; };
+    show("", "Testing " + esc(cBase()) + "…");
+    if (!(await cReachable())) { show("bad", "Can't reach Companion at <b>" + esc(cBase()) + "</b>. Check that Companion is running, and that the address and port match the ones in its launcher window."); return; }
+    const missing = [];
+    let readable = true;
+    for (const v of CVARS) {
+      try { const r = await cFetch(cUrl(v), {}, 1500); if (r.status === 404) missing.push(v); }
+      catch (e) { readable = false; break; }
+    }
+    if (!readable) show("warn", "Companion is reachable and receives NL Cue's status, but it won't let the browser read commands back, so Stream Deck commands can't reach NL Cue. Use Companion's VICREO Listener to send key presses for control.");
+    else if (missing.length) show("warn", "Connected. Create these custom variables in Companion: <b>" + missing.map(esc).join(", ") + "</b>.");
+    else show("ok", "Connected. Commands and status both work." + (companion.on ? "" : " Tick <b>Connect to Companion</b> to start."));
+  }
+  if (COMPANION_OK) {
+    $("#compBtn").hidden = false;
+    $("#compBtn").addEventListener("click", () => { $("#compOn").checked = companion.on; $("#compAddr").value = companion.addr; $("#compDlg").hidden = false; });
+    $("#compClose").addEventListener("click", () => ($("#compDlg").hidden = true));
+    $("#compDlg").addEventListener("click", (e) => { if (e.target.id === "compDlg") $("#compDlg").hidden = true; });
+    $("#compOn").addEventListener("change", (e) => { companion.on = e.target.checked; writeMeta(); cStart(); });
+    $("#compAddr").addEventListener("change", (e) => { companion.addr = e.target.value.trim() || "127.0.0.1:8000"; e.target.value = companion.addr; writeMeta(); cStart(); });
+    $("#compTest").addEventListener("click", () => { companion.addr = $("#compAddr").value.trim() || "127.0.0.1:8000"; writeMeta(); cTest(); });
+    $("#compCopy").addEventListener("click", () => {
+      const txt = CVARS.join("\n");
+      navigator.clipboard.writeText(txt).then(() => toast("Variable names copied.")).catch(() => {
+        const r = document.createRange(); r.selectNodeContents($("#compVars")); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+        toast("Press Ctrl+C to copy the selected names.");
+      });
+    });
   }
   if (TABLET) {
     if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
